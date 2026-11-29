@@ -31,9 +31,40 @@ are marked with a trailing star (*).
 ```
 
 Optionally japicmp can also create an HTML report.
-An example for such a report can be found [here](http://htmlpreview.github.io/?https://github.com/siom79/japicmp/blob/master/doc/japicmp_guava.html):
+An example for such a report can be found [here](http://htmlpreview.github.io/?https://github.com/siom79/japicmp/blob/master/doc/japicmp_guava.html).
+The report is a single, self-contained HTML page. It starts with a summary: the semantic versioning verdict and the number
+of binary incompatible, source incompatible, serialization incompatible and compatible changes. Each number links to the
+first change of its kind. Below the summary you can search for classes, methods, fields and compatibility changes, and
+filter for breaking, new, removed or modified changes:
 
 <img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava.png" alt="HTML Report"></img>
+
+Every class can be expanded. Its changes are grouped (class, type hierarchy, serialization, annotations, fields,
+constructors and methods) and each change is shown as a signature diff: removed parts are struck through, new parts are
+underlined. Every change has its own anchor (`#`), so you can link directly to it:
+
+<img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava_details.png" alt="HTML Report: details of a class"></img>
+
+The colors of the report follow the [japicmp website](https://www.japicmp.de). For readers with low vision the button
+*High contrast* in the upper right corner switches to a bright theme in which all texts have a contrast ratio of at
+least 7:1 (WCAG AAA). The browser remembers this choice, and the bright theme is also used automatically if the
+operating system is set to increase the contrast:
+
+<img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava_high_contrast.png" alt="HTML Report with high contrast"></img>
+
+The report is complete without JavaScript; the script only adds the search, the filters, the expand/collapse buttons
+and the theme switch.
+
+### Old HTML report
+
+The HTML report of japicmp 0.27.0 and earlier is still available. It can be written in addition to the new report
+with the option `--html-output-old <file>` of the [command line tool](CliTool.html), the attribute `htmlOutputOldFile`
+of the [Ant task](AntTask.html) or the parameter `<htmlOutputOld>true</htmlOutputOld>` of the
+[Maven plugin](MavenPlugin.html). Please note that a stylesheet given with `--html-stylesheet` replaces the built-in
+styles of the old report, while it is appended to the built-in styles of the new report.
+An example of the old report can be found [here](http://htmlpreview.github.io/?https://github.com/siom79/japicmp/blob/master/doc/japicmp_guava_old.html):
+
+<img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava_old.png" alt="Old HTML Report"></img>
 
 At your preference, japicmp can generate a [Markdown](https://www.markdownguide.org/) report.
 You can see an example [here](https://github.com/siom79/japicmp/blob/master/doc/japicmp_guava.md).

@@ -1,34 +1,44 @@
 /* japicmp report: summary band, sticky filter bar, class index, collapsible class cards with signature diffs */
+/* Default theme: colors of www.japicmp.de. Bright theme: contrast of at least 7:1 (WCAG AAA). */
 .japicmp-page, .japicmp {
-	--bg: #f5f7fa;
-	--surface: #ffffff;
-	--surface-2: #eef2f7;
-	--fg: #1a2230;
-	--muted: #5b6678;
-	--line: #d8dee8;
-	--accent: #2f5fb3;
-	--accent-soft: #e3ebf9;
-	--bin: #c0362c; --bin-soft: #fbe6e4;
-	--src: #a35a00; --src-soft: #fdf0dc;
-	--ok: #2c7a4b; --ok-soft: #e1f2e7;
-	--info: #5b6678; --info-soft: #e9edf3;
-	--mod: #7a6200; --mod-soft: #fbf3c4;
-	--ins: #d6f0dd; --ins-fg: #145c30;
-	--del: #fbe0de; --del-fg: #8f2219;
+	--bg: #414b53;
+	--surface: #374047;
+	--surface-2: #2b3238;
+	--fg: #ffffff;
+	--muted: #d0d7dd;
+	--line: #8f9ba4;
+	--accent: #c5d928; --on-accent: #273238;
+	--accent-soft: #4b5530;
+	--bin: #ff9a90; --bin-soft: #5b3438;
+	--src: #ffc46b; --src-soft: #574428;
+	--ser: #d9c2ff; --ser-soft: #4a3f63;
+	--ok: #9be3b5; --ok-soft: #2f5142;
+	--info: #d0d7dd; --info-soft: #2b3238;
+	--mod: #f5e07a; --mod-soft: #535028;
+	--ins: #2e5a3c; --ins-fg: #c8f5d5;
+	--del: #64343a; --del-fg: #ffd0cb;
 	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	--font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
-	color-scheme: light;
+	color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-	.japicmp-page, .japicmp {
-		--bg: #11151c; --surface: #181e27; --surface-2: #1f2732; --fg: #e4e9f1; --muted: #98a3b5; --line: #2c3542;
-		--accent: #7ea6ef; --accent-soft: #1f2c44;
-		--bin: #f07b70; --bin-soft: #3a1d1b; --src: #f0b04f; --src-soft: #382a14;
-		--ok: #6cc896; --ok-soft: #173023; --info: #98a3b5; --info-soft: #232b37;
-		--mod: #f2d44e; --mod-soft: #36300f;
-		--ins: #183823; --ins-fg: #8fe0ad; --del: #3d1c1a; --del-fg: #f4a29a;
-		color-scheme: dark;
-	}
+:root[data-japicmp-theme="light"] .japicmp-page, :root[data-japicmp-theme="light"] .japicmp {
+	--bg: #ffffff;
+	--surface: #ffffff;
+	--surface-2: #eef1f4;
+	--fg: #000000;
+	--muted: #2f363d;
+	--line: #5f6b75;
+	--accent: #414b53; --on-accent: #ffffff;
+	--accent-soft: #e6eda8;
+	--bin: #8f1007; --bin-soft: #fde4e1;
+	--src: #6b3600; --src-soft: #fdebd3;
+	--ser: #4b2a85; --ser-soft: #ece3fb;
+	--ok: #145230; --ok-soft: #dcf1e3;
+	--info: #2f363d; --info-soft: #eef1f4;
+	--mod: #514100; --mod-soft: #f8eeb0;
+	--ins: #c6ead1; --ins-fg: #063a1a;
+	--del: #f9cfca; --del-fg: #690b05;
+	color-scheme: light;
 }
 
 .japicmp, .japicmp * { box-sizing: border-box; }
@@ -42,6 +52,8 @@
 
 /* Header */
 .japicmp .head { display: grid; gap: 6px; }
+.japicmp .headbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.japicmp .theme .ico { font-size: 13px; }
 .japicmp .compare { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); }
 .japicmp .compare code { font-family: var(--font-mono); font-size: 13.5px; background: var(--surface-2); padding: 2px 8px; border-radius: 4px; color: var(--fg); overflow-wrap: anywhere; }
 .japicmp .settings { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
@@ -50,11 +62,12 @@
 
 /* Summary */
 .japicmp .summary { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); gap: 10px; }
+.japicmp .summary.wide { grid-template-columns: minmax(0, 1.4fr) repeat(5, minmax(0, 1fr)); }
 .japicmp .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; align-content: start; color: inherit; text-decoration: none; }
 .japicmp a.tile:hover { border-color: var(--accent); }
 .japicmp .tile .n { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .japicmp .tile .l { font-size: 13px; color: var(--muted); }
-.japicmp .tile.bin .n { color: var(--bin); } .japicmp .tile.src .n { color: var(--src); } .japicmp .tile.ok .n { color: var(--ok); } .japicmp .tile.info .n { color: var(--info); }
+.japicmp .tile.bin .n { color: var(--bin); } .japicmp .tile.src .n { color: var(--src); } .japicmp .tile.ok .n { color: var(--ok); } .japicmp .tile.ser .n { color: var(--ser); } .japicmp .tile.info .n { color: var(--info); }
 .japicmp .verdict .n { font-size: 20px; }
 .japicmp .verdict .l { color: var(--fg); }
 .japicmp .verdict.major { background: var(--bin-soft); border-color: transparent; } .japicmp .verdict.major .n { color: var(--bin); }
@@ -67,7 +80,7 @@
 .japicmp .seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
 .japicmp .seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--fg); padding: 7px 12px; cursor: pointer; border-right: 1px solid var(--line); }
 .japicmp .seg button:last-child { border-right: 0; }
-.japicmp .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.japicmp .seg button[aria-pressed="true"], .japicmp .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .japicmp .btn { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
 .japicmp .btn:hover:not(:disabled) { border-color: var(--accent); }
 .japicmp .btn:disabled { opacity: .45; cursor: default; }
@@ -81,13 +94,14 @@
 .japicmp .idx a { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; font-family: var(--font-mono); font-size: 13px; color: var(--fg); text-decoration: none; break-inside: avoid; overflow-wrap: anywhere; }
 .japicmp .idx a[href]:hover { color: var(--accent); }
 .japicmp .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--line); transform: translateY(-1px); }
-.japicmp .dot.bin { background: var(--bin); } .japicmp .dot.src { background: var(--src); } .japicmp .dot.new { background: var(--ok); }
+.japicmp .dot.bin { background: var(--bin); } .japicmp .dot.src { background: var(--src); } .japicmp .dot.ser { background: var(--ser); } .japicmp .dot.new { background: var(--ok); }
 
 /* Badges */
 .japicmp .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .japicmp .badge.bin { background: var(--bin-soft); color: var(--bin); }
 .japicmp .badge.src { background: var(--src-soft); color: var(--src); }
 .japicmp .badge.ok { background: var(--ok-soft); color: var(--ok); }
+.japicmp .badge.ser { background: var(--ser-soft); color: var(--ser); }
 .japicmp .badge.kind { background: var(--surface-2); color: var(--muted); font-weight: 500; }
 .japicmp .badge.kind.new { color: var(--ok); }
 .japicmp .badge.kind.removed { color: var(--bin); }
@@ -109,6 +123,8 @@
 .japicmp .classmeta { padding: 0 16px 12px 42px; display: flex; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); font-size: 13px; align-items: center; }
 .japicmp .chip { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface-2); padding: 2px 8px; border-radius: 4px; color: var(--fg); overflow-wrap: anywhere; }
 .japicmp .chip .k { color: var(--muted); }
+.japicmp .chip a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.japicmp .chip a:hover { color: var(--accent); }
 .japicmp .tag { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; }
 
 /* Member groups */
@@ -123,6 +139,7 @@
 .japicmp .change::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
 .japicmp .change.bin::before { background: var(--bin); }
 .japicmp .change.src::before { background: var(--src); }
+.japicmp .change.ser::before { background: var(--ser); }
 .japicmp .change.ok::before { background: var(--ok); opacity: .35; }
 .japicmp .change:target { background: var(--accent-soft); }
 .japicmp .crow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -134,18 +151,19 @@
 .japicmp .diff { background: var(--surface-2); border-radius: 6px; overflow-x: auto; }
 .japicmp .diff pre { margin: 0; padding: 6px 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
 .japicmp .diff .ln { display: block; padding: 0 12px; white-space: pre; }
-.japicmp .diff .ln.minus { background: color-mix(in srgb, var(--del) 55%, transparent); }
-.japicmp .diff .ln.plus { background: color-mix(in srgb, var(--ins) 55%, transparent); }
+.japicmp .diff .ln.minus { background: color-mix(in srgb, var(--del) 35%, transparent); }
+.japicmp .diff .ln.plus { background: color-mix(in srgb, var(--ins) 35%, transparent); }
 .japicmp .diff .sig { display: inline-block; width: 1.4em; color: var(--muted); user-select: none; }
-.japicmp .diff ins { text-decoration: none; background: var(--ins); color: var(--ins-fg); border-radius: 3px; padding: 0 2px; }
-.japicmp .diff del { text-decoration: line-through; background: var(--del); color: var(--del-fg); border-radius: 3px; padding: 0 2px; }
+/* changed tokens are marked by weight and underline / strike-through as well, not by color alone */
+.japicmp .diff ins { text-decoration: underline 2px; text-underline-offset: 3px; font-weight: 700; background: var(--ins); color: var(--ins-fg); border-radius: 3px; padding: 0 2px; }
+.japicmp .diff del { text-decoration: line-through 2px; font-weight: 700; background: var(--del); color: var(--del-fg); border-radius: 3px; padding: 0 2px; }
 .japicmp .diff abbr { text-decoration: none; }
 
 .japicmp .empty { padding: 28px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; }
 .japicmp .foot { font-size: 12.5px; color: var(--muted); margin: 0; }
 
 @media (max-width: 760px) {
-	.japicmp .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.japicmp .summary, .japicmp .summary.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.japicmp .verdict { grid-column: 1 / -1; }
 	.japicmp .counts { margin-left: 0; width: 100%; }
 	.japicmp .change, .japicmp .classmeta { padding-left: 20px; }

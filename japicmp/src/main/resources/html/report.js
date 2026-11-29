@@ -1,6 +1,29 @@
 /* japicmp report: adds search, filters and expand/collapse. The report is complete without it. */
 (function () {
 	"use strict";
+	var themeButton = document.getElementById("japicmp-theme");
+	if (themeButton) {
+		var html = document.documentElement;
+		var syncTheme = function () {
+			themeButton.setAttribute("aria-pressed", String(html.getAttribute("data-japicmp-theme") === "light"));
+		};
+		themeButton.hidden = false;
+		syncTheme();
+		themeButton.addEventListener("click", function () {
+			var light = html.getAttribute("data-japicmp-theme") !== "light";
+			if (light) {
+				html.setAttribute("data-japicmp-theme", "light");
+			} else {
+				html.removeAttribute("data-japicmp-theme");
+			}
+			try {
+				window.localStorage.setItem("japicmp-theme", light ? "light" : "default");
+			} catch (e) {
+				// the choice is then only kept until the page is reloaded
+			}
+			syncTheme();
+		});
+	}
 	var toolbar = document.getElementById("japicmp-toolbar");
 	var classesRoot = document.getElementById("japicmp-classes");
 	if (!toolbar || !classesRoot) {

@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="japicmp">
 <title>${title}</title>
+<script>
+/* applies the bright theme before the page is rendered, so that it does not flash */
+(function () {
+	var theme = null;
+	try { theme = window.localStorage.getItem("japicmp-theme"); } catch (e) { /* storage is not available for file: URLs in some browsers */ }
+	if (theme === "light" || (theme === null && window.matchMedia && window.matchMedia("(prefers-contrast: more)").matches)) {
+		document.documentElement.setAttribute("data-japicmp-theme", "light");
+	}
+})();
+</script>
 <style>
 ${style}
 </style>
@@ -29,6 +39,7 @@ ${summary}
 <div class="legend">
 	<span class="badge bin"><span class="ico">&#10006;</span>Binary</span> breaks already compiled code
 	<span class="badge src"><span class="ico">&#9888;</span>Source</span> breaks recompilation
+	<span class="badge ser"><span class="ico">&#8800;</span>Serialization</span> breaks deserialization of stored objects
 	<span class="badge ok"><span class="ico">&#10003;</span>Compatible</span>
 </div>
 ${index}
