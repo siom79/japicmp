@@ -6,11 +6,7 @@ import japicmp.cmp.JarArchiveComparatorOptions;
 import japicmp.config.Options;
 import japicmp.model.JApiClass;
 import japicmp.util.*;
-import javassist.CannotCompileException;
-import javassist.ClassPool;
-import javassist.CtClass;
-import javassist.CtField;
-import javassist.NotFoundException;
+import javassist.*;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.select.Elements;
@@ -98,7 +94,7 @@ class HtmlOutputGeneratorTest {
 		assertThat(document.select("#meta-accessmodifier-value").text(), is("PROTECTED"));
 		assertThat(document.select("#warning-missingclasses").text(), containsString("WARNING"));
 
-		String summary = document.select("#toc").text();
+		String summary = document.select("#japicmp-toc").text();
 		assertThat(summary, containsString("japicmp.Test"));
 
 		String details = document.select(new Evaluator.Id("japicmp.Test")).text();
@@ -116,7 +112,7 @@ class HtmlOutputGeneratorTest {
 		assertThat(document.select("#meta-accessmodifier-value").text(), is("PROTECTED"));
 		assertThat(document.select("#warning-missingclasses").text(), containsString("WARNING"));
 
-		summary = document.select("#toc").text();
+		summary = document.select("#japicmp-toc").text();
 		assertThat(summary, containsString("japicmp.Test"));
 
 		details = document.select(new Evaluator.Id("japicmp.Test")).text();
@@ -346,7 +342,23 @@ class HtmlOutputGeneratorTest {
 				return Collections.singletonList(ctClass);
 			}, true);
 
-		assertThat(document.select("article.change[data-kind=method]").eachAttr("id"), is(Arrays.asList("Test-m", "Test-m-2")));
+		assertThat(document.select("article.change[data-kind=method]").eachAttr("id"), is(Arrays.asList("japicmp-Test-m", "japicmp-Test-m-2")));
+	}
+
+	@Test
+	void testAnchorsOfClassesWithSameSimpleNameDoNotDependOnEachOther() throws Exception {
+		Document document = report(classPool -> Arrays.asList(CtClassBuilder.create().name("a.Test").addToClassPool(classPool),
+				CtClassBuilder.create().name("b.Test").addToClassPool(classPool)),
+			classPool -> {
+				CtClass first = CtClassBuilder.create().name("a.Test").addToClassPool(classPool);
+				CtMethodBuilder.create().publicAccess().name("m").returnType(CtClass.voidType).addToClass(first);
+				CtClass second = CtClassBuilder.create().name("b.Test").addToClassPool(classPool);
+				CtMethodBuilder.create().publicAccess().name("m").returnType(CtClass.voidType).addToClass(second);
+				return Arrays.asList(first, second);
+			}, true);
+
+		assertThat(document.select(new Evaluator.Id("a.Test")).select("article.change[data-kind=method]").attr("id"), is("a-Test-m"));
+		assertThat(document.select(new Evaluator.Id("b.Test")).select("article.change[data-kind=method]").attr("id"), is("b-Test-m"));
 	}
 
 	@Test

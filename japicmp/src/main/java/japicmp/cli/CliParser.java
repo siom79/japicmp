@@ -63,8 +63,8 @@ public class CliParser {
 			} else if ("--html-file".equals(arg)) {
 				String pathToHtmlOutputFile = getOptionWithArgument("--html-file", sae);
 				options.setHtmlOutputFile(Optional.ofNullable(pathToHtmlOutputFile));
-			} else if ("--html-output-old".equals(arg)) {
-				String pathToHtmlOutputFileOld = getOptionWithArgument("--html-output-old", sae);
+			} else if ("--html-file-old".equals(arg)) {
+				String pathToHtmlOutputFileOld = getOptionWithArgument("--html-file-old", sae);
 				options.setHtmlOutputFileOld(Optional.ofNullable(pathToHtmlOutputFileOld));
 			} else if ("-s".equals(arg) || "--semantic-versioning".equals(arg)) {
 				options.setSemanticVersioning(true);
@@ -126,7 +126,7 @@ public class CliParser {
 			"        java -jar japicmp.jar [-a <accessModifier>] [(-b | --only-incompatible)]\n" +
 			"                [(-e <excludes> | --exclude <excludes>)] [--exclude-exclusively]\n" +
 			"                [(-h | --help)] [--html-file <pathToHtmlOutputFile>]\n" +
-			"                [--html-output-old <pathToOldHtmlOutputFile>]\n" +
+			"                [--html-file-old <pathToHtmlOutputFileOld>]\n" +
 			"                [--html-stylesheet <pathToHtmlStylesheet>]\n" +
 			"                [(-i <includes> | --include <includes>)] [--ignore-missing-classes]\n" +
 			"                [--ignore-missing-classes-by-regex <ignoreMissingClassesByRegEx>...]\n" +
@@ -172,7 +172,7 @@ public class CliParser {
 			"        --html-file <pathToHtmlOutputFile>\n" +
 			"            Provides the path to the html output file.\n" +
 			"\n" +
-			"        --html-output-old <pathToOldHtmlOutputFile>\n" +
+			"        --html-file-old <pathToHtmlOutputFileOld>\n" +
 			"            Provides the path to an html output file that is written in the\n" +
 			"            old report layout (japicmp <= 0.27.0).\n" +
 			"\n" +

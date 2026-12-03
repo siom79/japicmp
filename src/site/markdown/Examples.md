@@ -58,7 +58,7 @@ and the theme switch.
 ### Old HTML report
 
 The HTML report of japicmp 0.27.0 and earlier is still available. It can be written in addition to the new report
-with the option `--html-output-old <file>` of the [command line tool](CliTool.html), the attribute `htmlOutputOldFile`
+with the option `--html-file-old <file>` of the [command line tool](CliTool.html), the attribute `htmlOutputFileOld`
 of the [Ant task](AntTask.html) or the parameter `<htmlOutputOld>true</htmlOutputOld>` of the
 [Maven plugin](MavenPlugin.html). Please note that a stylesheet given with `--html-stylesheet` replaces the built-in
 styles of the old report, while it is appended to the built-in styles of the new report.

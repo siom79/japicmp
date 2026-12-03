@@ -59,7 +59,7 @@ public class JApiCmpTask extends Task {
 	private String excludes;
 	private String xmlOutputFile;
 	private String htmlOutputFile;
-	private String htmlOutputOldFile;
+	private String htmlOutputFileOld;
 	private String htmlStylesheet;
 	private boolean errorOnSemanticIncompatibility = false;
 	private boolean errorOnExclusionIncompatibility = false;
@@ -199,8 +199,8 @@ public class JApiCmpTask extends Task {
 		this.htmlOutputFile = htmlOutputFile;
 	}
 
-	public void setHtmlOutputOldFile(String htmlOutputOldFile) {
-		this.htmlOutputOldFile = htmlOutputOldFile;
+	public void setHtmlOutputFileOld(String htmlOutputFileOld) {
+		this.htmlOutputFileOld = htmlOutputFileOld;
 	}
 
 	public void setHtmlStylesheet(String htmlStylesheet) {
@@ -255,7 +255,7 @@ public class JApiCmpTask extends Task {
 		options.getNewArchives().addAll(createFileList(this.newJar));
 		options.setXmlOutputFile(Optional.ofNullable(xmlOutputFile));
 		options.setHtmlOutputFile(Optional.ofNullable(htmlOutputFile));
-		options.setHtmlOutputFileOld(Optional.ofNullable(htmlOutputOldFile));
+		options.setHtmlOutputFileOld(Optional.ofNullable(htmlOutputFileOld));
 		options.setHtmlStylesheet(Optional.ofNullable(htmlStylesheet));
 		options.setOutputOnlyModifications(onlyModified);
 		options.setAccessModifier(toModifier(accessModifier));

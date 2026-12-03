@@ -65,24 +65,58 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		}
 	}
 
-	private static final String[] GROUPS = {"Class", "Type hierarchy", "Serialization", "Annotations", "Fields", "Constructors", "Methods"};
-	private static final int GROUP_CLASS = 0;
-	private static final int GROUP_HIERARCHY = 1;
-	private static final int GROUP_SERIALIZATION = 2;
-	private static final int GROUP_ANNOTATIONS = 3;
-	private static final int GROUP_FIELDS = 4;
-	private static final int GROUP_CONSTRUCTORS = 5;
-	private static final int GROUP_METHODS = 6;
+	/** The sections of a class card, in the order in which they are shown. */
+	enum Group {
+		CLASS("Class"),
+		HIERARCHY("Type hierarchy"),
+		SERIALIZATION("Serialization"),
+		ANNOTATIONS("Annotations"),
+		FIELDS("Fields"),
+		CONSTRUCTORS("Constructors"),
+		METHODS("Methods");
+
+		final String title;
+
+		Group(String title) {
+			this.title = title;
+		}
+	}
+
+	/** What a row describes; it determines the section of the row and the label of its badge. */
+	enum Kind {
+		CLASS("class", Group.CLASS, true),
+		INTERFACE("interface", Group.HIERARCHY, true),
+		SUPERCLASS("superclass", Group.HIERARCHY, true),
+		TYPE_PARAMETERS("type parameters", Group.HIERARCHY, false),
+		SERIALIZATION("serialization", Group.SERIALIZATION, false),
+		ANNOTATION("annotation", Group.ANNOTATIONS, true),
+		FIELD("field", Group.FIELDS, true),
+		CONSTRUCTOR("constructor", Group.CONSTRUCTORS, true),
+		METHOD("method", Group.METHODS, true);
+
+		final String label;
+		final Group group;
+		final boolean labelWithStatus;
+
+		Kind(String label, Group group, boolean labelWithStatus) {
+			this.label = label;
+			this.group = group;
+			this.labelWithStatus = labelWithStatus;
+		}
+
+		String attributeValue() {
+			return label.replace(' ', '-');
+		}
+	}
 
 	/**
 	 * One change inside a class, rendered as a row with a signature diff.
 	 */
 	private static class Row {
-		int group;
 		String id;
 		Severity severity;
 		JApiChangeStatus status;
-		String kind;
+		Kind kind;
 		String label;
 		List<String> compatibilityChanges = new ArrayList<>();
 		String lineNumbers = "";
@@ -240,7 +274,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		}
 		String prefix = commonPackagePrefix(classes);
 		StringBuilder sb = new StringBuilder();
-		sb.append("<details class=\"index\" id=\"toc\" open>\n<summary>All classes (").append(classes.size()).append(")</summary>\n<nav class=\"idx\" aria-label=\"Class index\">\n");
+		sb.append("<details class=\"index\" id=\"japicmp-toc\" open>\n<summary>All classes (").append(classes.size()).append(")</summary>\n<nav class=\"idx\" aria-label=\"Class index\">\n");
 		for (ClassEntry entry : classes) {
 			String dot = entry.severity != Severity.COMPATIBLE ? entry.severity.css : entry.jApiClass.getChangeStatus() == JApiChangeStatus.NEW ? "new" : "";
 			String fqn = entry.jApiClass.getFullyQualifiedName();
@@ -292,17 +326,18 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		entry.id = jApiClass.getFullyQualifiedName();
 		usedIds.add(entry.id);
 		entry.severity = Severity.of(jApiClass);
-		String simpleName = simpleName(jApiClass.getFullyQualifiedName());
-		String pkg = packageOf(jApiClass.getFullyQualifiedName());
+		String fqn = jApiClass.getFullyQualifiedName();
+		String simpleName = simpleName(fqn);
+		String pkg = packageOf(fqn);
 
 		declarationRow(jApiClass, simpleName, pkg).ifPresent(entry.rows::add);
-		superclassRow(jApiClass, simpleName).ifPresent(entry.rows::add);
+		superclassRow(jApiClass).ifPresent(entry.rows::add);
 		for (JApiImplementedInterface implementedInterface : jApiClass.getInterfaces()) {
 			if (!isInterfaceChanged(implementedInterface)) {
 				continue;
 			}
-			Row row = row(GROUP_HIERARCHY, simpleName + "-interface-" + simpleName(implementedInterface.getFullyQualifiedName()), interfaceSeverity(implementedInterface),
-				implementedInterface.getChangeStatus(), "interface", implementedInterface.getFullyQualifiedName(), implementedInterface);
+			Row row = row(fqn + "-interface-" + implementedInterface.getFullyQualifiedName(), interfaceSeverity(implementedInterface),
+				implementedInterface.getChangeStatus(), Kind.INTERFACE, implementedInterface.getFullyQualifiedName(), implementedInterface);
 			// INTERFACE_ADDED is recorded at the class, but belongs to the new interfaces
 			if (implementedInterface.getChangeStatus() == JApiChangeStatus.NEW) {
 				jApiClass.getCompatibilityChanges().stream()
@@ -319,8 +354,8 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 				.collect(Collectors.toList());
 			Severity severity = worst(jApiClass.getGenericTemplates());
 			Severity changesSeverity = severityOf(templateChanges);
-			Row row = row(GROUP_HIERARCHY, simpleName + "-type-parameters", changesSeverity.ordinal() < severity.ordinal() ? changesSeverity : severity,
-				JApiChangeStatus.MODIFIED, "type parameters", simpleName, null);
+			Row row = row(fqn + "-type-parameters", changesSeverity.ordinal() < severity.ordinal() ? changesSeverity : severity,
+				JApiChangeStatus.MODIFIED, Kind.TYPE_PARAMETERS, simpleName, null);
 			templateChanges.forEach(change -> row.compatibilityChanges.add(change.getType().name()));
 			Line oldLine = new Line();
 			Line newLine = new Line();
@@ -330,7 +365,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 			row.diff = diff(JApiChangeStatus.MODIFIED, oldLine, newLine);
 			entry.rows.add(row);
 		}
-		serializationRow(jApiClass, simpleName).ifPresent(row -> {
+		serializationRow(jApiClass).ifPresent(row -> {
 			entry.rows.add(row);
 			if (row.severity.ordinal() < entry.severity.ordinal()) {
 				entry.severity = row.severity;
@@ -340,8 +375,8 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 			if (annotation.getChangeStatus() == JApiChangeStatus.UNCHANGED) {
 				continue;
 			}
-			Row row = row(GROUP_ANNOTATIONS, simpleName + "-annotation-" + simpleName(annotation.getFullyQualifiedName()), Severity.of(annotation),
-				annotation.getChangeStatus(), "annotation", "@" + simpleName(annotation.getFullyQualifiedName()), annotation);
+			Row row = row(fqn + "-annotation-" + annotation.getFullyQualifiedName(), Severity.of(annotation),
+				annotation.getChangeStatus(), Kind.ANNOTATION, "@" + simpleName(annotation.getFullyQualifiedName()), annotation);
 			// the compatibility change of an annotation is recorded at the class, without a reference to the annotation
 			annotationChangeType(annotation)
 				.filter(type -> jApiClass.getCompatibilityChanges().stream().anyMatch(change -> change.getType() == type))
@@ -354,24 +389,23 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		}
 		jApiClass.getFields().stream()
 			.sorted(Comparator.comparing(JApiField::getName))
-			.forEach(field -> entry.rows.add(fieldRow(field, simpleName, pkg)));
+			.forEach(field -> entry.rows.add(fieldRow(field, fqn, pkg)));
 		for (JApiConstructor constructor : jApiClass.getConstructors()) {
-			entry.rows.add(behaviorRow(constructor, GROUP_CONSTRUCTORS, "constructor", simpleName, pkg));
+			entry.rows.add(behaviorRow(constructor, Kind.CONSTRUCTOR, fqn, pkg));
 		}
 		jApiClass.getMethods().stream()
 			.sorted(Comparator.comparing(JApiMethod::getName))
-			.forEach(method -> entry.rows.add(behaviorRow(method, GROUP_METHODS, "method", simpleName, pkg)));
+			.forEach(method -> entry.rows.add(behaviorRow(method, Kind.METHOD, fqn, pkg)));
 
 		// within a group the most severe changes come first, otherwise the order of the model is kept
 		List<Row> sorted = new ArrayList<>(entry.rows);
-		sorted.sort(Comparator.comparingInt((Row r) -> r.group).thenComparingInt(r -> r.severity.ordinal()));
+		sorted.sort(Comparator.comparing((Row r) -> r.kind.group).thenComparing(r -> r.severity));
 		entry.rows = sorted;
 		return entry;
 	}
 
-	private Row row(int group, String idSeed, Severity severity, JApiChangeStatus status, String kind, String label, JApiCompatibility compatibility) {
+	private Row row(String idSeed, Severity severity, JApiChangeStatus status, Kind kind, String label, JApiCompatibility compatibility) {
 		Row row = new Row();
-		row.group = group;
 		row.id = uniqueId(idSeed);
 		row.severity = severity;
 		row.status = status;
@@ -412,7 +446,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		}
 		Severity severity = severityOf(changes);
 		JApiChangeStatus rowStatus = status == JApiChangeStatus.UNCHANGED ? JApiChangeStatus.MODIFIED : status;
-		Row row = row(GROUP_CLASS, simpleName + "-class", severity, rowStatus, "class", simpleName, null);
+		Row row = row(jApiClass.getFullyQualifiedName() + "-class", severity, rowStatus, Kind.CLASS, simpleName, null);
 		changes.forEach(change -> row.compatibilityChanges.add(change.getType().name()));
 		row.diff = diff(rowStatus, oldLine, newLine);
 		return Optional.of(row);
@@ -464,7 +498,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		return classType.get() == JApiClassType.ClassType.ANNOTATION ? "@interface" : classType.get().name().toLowerCase(Locale.ROOT);
 	}
 
-	private Optional<Row> superclassRow(JApiClass jApiClass, String simpleName) {
+	private Optional<Row> superclassRow(JApiClass jApiClass) {
 		JApiSuperclass superclass = jApiClass.getSuperclass();
 		if (!superclass.getOldSuperclassName().isPresent() && !superclass.getNewSuperclassName().isPresent()) {
 			return Optional.empty();
@@ -480,7 +514,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 			return Optional.empty();
 		}
 		String label = status == JApiChangeStatus.REMOVED ? oldName : newName;
-		Row row = row(GROUP_HIERARCHY, simpleName + "-superclass", severity, status, "superclass", label, superclass);
+		Row row = row(jApiClass.getFullyQualifiedName() + "-superclass", severity, status, Kind.SUPERCLASS, label, superclass);
 		row.diff = relationDiff("extends", status, newName, oldName);
 		return Optional.of(row);
 	}
@@ -499,7 +533,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		}
 	}
 
-	private Optional<Row> serializationRow(JApiClass jApiClass, String simpleName) {
+	private Optional<Row> serializationRow(JApiClass jApiClass) {
 		JApiSerialVersionUid uid = jApiClass.getSerialVersionUid();
 		JApiJavaObjectSerializationCompatibility.JApiJavaObjectSerializationChangeStatus status = jApiClass.getJavaObjectSerializationCompatible();
 		boolean serializable = uid.isSerializableOld() || uid.isSerializableNew();
@@ -514,8 +548,8 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 			return Optional.empty();
 		}
 		String label = compatible ? "Serializable compatible" : "Serializable incompatible: " + jApiClass.getJavaObjectSerializationCompatibleAsString();
-		Row row = row(GROUP_SERIALIZATION, simpleName + "-serialization", compatible ? Severity.COMPATIBLE : Severity.SERIALIZATION, JApiChangeStatus.MODIFIED,
-			"serialization", label, null);
+		Row row = row(jApiClass.getFullyQualifiedName() + "-serialization", compatible ? Severity.COMPATIBLE : Severity.SERIALIZATION, JApiChangeStatus.MODIFIED,
+			Kind.SERIALIZATION, label, null);
 		row.diff = serializationLine("−", "minus", "del", uid.isSerializableOld(), uid.getSerialVersionUidDefaultOldAsString(), uid.getSerialVersionUidInClassOldAsString(),
 			serializableChanged, defaultChanged, declaredChanged)
 			+ serializationLine("+", "plus", "ins", uid.isSerializableNew(), uid.getSerialVersionUidDefaultNewAsString(), uid.getSerialVersionUidInClassNewAsString(),
@@ -538,8 +572,8 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 
 	/* ------------------------------------------------------------------ members */
 
-	private Row fieldRow(JApiField field, String simpleName, String pkg) {
-		Row row = row(GROUP_FIELDS, simpleName + "-" + field.getName(), Severity.of(field), field.getChangeStatus(), "field", field.getName(), field);
+	private Row fieldRow(JApiField field, String classFqn, String pkg) {
+		Row row = row(classFqn + "-" + field.getName(), Severity.of(field), field.getChangeStatus(), Kind.FIELD, field.getName(), field);
 		Line oldLine = new Line();
 		Line newLine = new Line();
 		JApiChangeStatus status = field.getChangeStatus();
@@ -557,15 +591,15 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		return row;
 	}
 
-	private Row behaviorRow(JApiBehavior behavior, int group, String kind, String simpleName, String pkg) {
+	private Row behaviorRow(JApiBehavior behavior, Kind kind, String classFqn, String pkg) {
 		String params = behavior.getParameters().stream()
 			.map(p -> simpleTypes(p.getType() + generics(behavior.getChangeStatus() == JApiChangeStatus.REMOVED ? p.getOldGenericTypes() : p.getNewGenericTypes())))
 			.collect(Collectors.joining(", "));
 		// constructors of nested classes are shown with their source name: Inner() instead of Outer$Inner()
-		String name = "constructor".equals(kind) ? behavior.getName().substring(behavior.getName().lastIndexOf('$') + 1) : behavior.getName();
+		String name = kind == Kind.CONSTRUCTOR ? behavior.getName().substring(behavior.getName().lastIndexOf('$') + 1) : behavior.getName();
 		String label = name + "(" + params + ")";
-		String idSeed = simpleName + "-" + ("constructor".equals(kind) ? "init" : behavior.getName());
-		Row row = row(group, idSeed, Severity.of(behavior), behavior.getChangeStatus(), kind, label, behavior);
+		String idSeed = classFqn + "-" + (kind == Kind.CONSTRUCTOR ? "init" : behavior.getName());
+		Row row = row(idSeed, Severity.of(behavior), behavior.getChangeStatus(), kind, label, behavior);
 		String oldNumber = behavior.getOldLineNumberAsString();
 		String newNumber = behavior.getNewLineNumberAsString();
 		if (!N_A.equals(oldNumber) && !N_A.equals(newNumber) && !oldNumber.equals(newNumber)) {
@@ -645,57 +679,63 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		}
 	}
 
+	/** The keyword of one modifier in the old and in the new version; an empty string if the modifier is absent. */
+	private static class ModifierChange {
+		final String oldKeyword;
+		final String newKeyword;
+
+		ModifierChange(String oldKeyword, String newKeyword) {
+			this.oldKeyword = oldKeyword;
+			this.newKeyword = newKeyword;
+		}
+
+		boolean isAbsent() {
+			return oldKeyword.isEmpty() && newKeyword.isEmpty();
+		}
+
+		boolean isChanged() {
+			return !oldKeyword.equals(newKeyword);
+		}
+
+		int sourceOrder() {
+			return MODIFIER_ORDER.indexOf(newKeyword.isEmpty() ? oldKeyword : newKeyword);
+		}
+	}
+
 	private void modifiers(JApiHasModifiers hasModifiers, JApiChangeStatus memberStatus, Line oldLine, Line newLine) {
-		List<String[]> tokens = new ArrayList<>();
+		List<ModifierChange> changes = new ArrayList<>();
 		for (JApiModifier<? extends Enum<? extends Enum<?>>> modifier : hasModifiers.getModifiers()) {
-			String oldValue = "";
-			String newValue = "";
-			switch (modifier.getChangeStatus()) {
-				case NEW:
-					newValue = keyword(modifier.getValueNew());
-					break;
-				case REMOVED:
-					oldValue = keyword(modifier.getValueOld());
-					break;
-				case UNCHANGED:
-					oldValue = keyword(modifier.getValueNew());
-					newValue = oldValue;
-					break;
-				case MODIFIED:
-					oldValue = keyword(modifier.getValueOld());
-					newValue = keyword(modifier.getValueNew());
-					break;
-			}
-			if (memberStatus == JApiChangeStatus.NEW) {
-				oldValue = newValue;
-			} else if (memberStatus == JApiChangeStatus.REMOVED) {
-				newValue = oldValue;
-			}
-			if (!oldValue.isEmpty() || !newValue.isEmpty()) {
-				tokens.add(new String[]{oldValue, newValue});
+			ModifierChange change = modifierChange(modifier, memberStatus);
+			if (!change.isAbsent()) {
+				changes.add(change);
 			}
 		}
-		tokens.sort(Comparator.comparingInt(t -> {
-			int i = MODIFIER_ORDER.indexOf(t[1].isEmpty() ? t[0] : t[1]);
-			return i < 0 ? 99 : i;
-		}));
-		for (String[] token : tokens) {
-			boolean changed = !token[0].equals(token[1]);
-			if (!token[0].isEmpty()) {
+		changes.sort(Comparator.comparingInt(ModifierChange::sourceOrder));
+		for (ModifierChange change : changes) {
+			if (!change.oldKeyword.isEmpty()) {
 				oldLine.space();
-				oldLine.add(token[0], changed ? "del" : null);
+				oldLine.add(change.oldKeyword, change.isChanged() ? "del" : null);
 			}
-			if (!token[1].isEmpty()) {
+			if (!change.newKeyword.isEmpty()) {
 				newLine.space();
-				newLine.add(token[1], changed ? "ins" : null);
+				newLine.add(change.newKeyword, change.isChanged() ? "ins" : null);
 			}
 		}
 	}
 
-	private static String keyword(String value) {
-		if (value == null) {
-			return "";
+	private static ModifierChange modifierChange(JApiModifier<? extends Enum<? extends Enum<?>>> modifier, JApiChangeStatus memberStatus) {
+		String oldKeyword = keyword(modifier.getValueOld());
+		String newKeyword = keyword(modifier.getValueNew());
+		if (memberStatus == JApiChangeStatus.NEW) {
+			oldKeyword = newKeyword;
+		} else if (memberStatus == JApiChangeStatus.REMOVED) {
+			newKeyword = oldKeyword;
 		}
+		return new ModifierChange(oldKeyword, newKeyword);
+	}
+
+	/** An absent modifier ("n.a.") and values without a keyword (e.g. PACKAGE_PROTECTED, NON_FINAL) map to an empty string. */
+	private static String keyword(String value) {
 		String lower = value.toLowerCase(Locale.ROOT);
 		return MODIFIER_ORDER.contains(lower) ? lower : "";
 	}
@@ -892,38 +932,51 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 
 	/** One side of a signature diff, made of segments that are plain, inserted or deleted. */
 	private static class Line {
-		private final List<String[]> segments = new ArrayList<>();
+		private final List<Segment> segments = new ArrayList<>();
 
 		void add(String html, String mark) {
-			if (!segments.isEmpty()) {
-				String[] last = segments.get(segments.size() - 1);
-				if (Objects.equals(last[1], mark)) {
-					last[0] += html;
-					return;
-				}
+			if (!segments.isEmpty() && lastSegment().hasMark(mark)) {
+				lastSegment().content.append(html);
+			} else {
+				segments.add(new Segment(html, mark));
 			}
-			segments.add(new String[]{html, mark});
 		}
 
 		void space() {
-			if (!segments.isEmpty()) {
-				String last = segments.get(segments.size() - 1)[0];
-				if (!last.endsWith(" ") && !last.endsWith("&lt;") && !last.endsWith("(")) {
-					add(" ", null);
-				}
+			if (segments.isEmpty()) {
+				return;
+			}
+			String last = lastSegment().content.toString();
+			if (!last.endsWith(" ") && !last.endsWith("&lt;") && !last.endsWith("(")) {
+				add(" ", null);
 			}
 		}
 
 		String html() {
-			StringBuilder sb = new StringBuilder();
-			for (String[] segment : segments) {
-				if (segment[1] == null) {
-					sb.append(segment[0]);
-				} else {
-					sb.append('<').append(segment[1]).append('>').append(segment[0]).append("</").append(segment[1]).append('>');
-				}
-			}
-			return sb.toString();
+			return segments.stream().map(Segment::html).collect(Collectors.joining());
+		}
+
+		private Segment lastSegment() {
+			return segments.get(segments.size() - 1);
+		}
+	}
+
+	/** A part of a {@link Line} that is plain (mark is null) or wrapped into an ins or del element. */
+	private static class Segment {
+		final StringBuilder content;
+		final String mark;
+
+		Segment(String html, String mark) {
+			this.content = new StringBuilder(html);
+			this.mark = mark;
+		}
+
+		boolean hasMark(String otherMark) {
+			return Objects.equals(mark, otherMark);
+		}
+
+		String html() {
+			return mark == null ? content.toString() : "<" + mark + ">" + content + "</" + mark + ">";
 		}
 	}
 
@@ -1021,13 +1074,12 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 			sb.append("<div class=\"classmeta\">").append(String.join("", meta)).append("</div>\n");
 		}
 
-		for (int group = 0; group < GROUPS.length; group++) {
-			final int g = group;
-			List<Row> rows = entry.rows.stream().filter(r -> r.group == g).collect(Collectors.toList());
+		for (Group group : Group.values()) {
+			List<Row> rows = entry.rows.stream().filter(r -> r.kind.group == group).collect(Collectors.toList());
 			if (rows.isEmpty()) {
 				continue;
 			}
-			sb.append("<section class=\"group\"><h3 class=\"ghead\">").append(GROUPS[group]).append("<span class=\"gcount\">").append(rows.size()).append("</span></h3>\n");
+			sb.append("<section class=\"group\"><h3 class=\"ghead\">").append(group.title).append("<span class=\"gcount\">").append(rows.size()).append("</span></h3>\n");
 			for (Row row : rows) {
 				sb.append(rowHtml(row, fqn));
 			}
@@ -1041,7 +1093,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		String search = (fqn + " " + row.label + " " + String.join(" ", row.compatibilityChanges)).toLowerCase(Locale.ROOT);
 		StringBuilder sb = new StringBuilder();
 		sb.append("<article class=\"change ").append(row.severity.css).append("\" id=\"").append(row.id)
-			.append("\" data-kind=\"").append(row.kind.replace(' ', '-')).append("\" data-status=\"").append(row.status.name()).append("\" data-sev=\"").append(row.severity.css)
+			.append("\" data-kind=\"").append(row.kind.attributeValue()).append("\" data-status=\"").append(row.status.name()).append("\" data-sev=\"").append(row.severity.css)
 			.append("\" data-q=\"").append(escape(search)).append("\">\n<div class=\"crow\">");
 		if (row.severity != Severity.COMPATIBLE) {
 			sb.append(badge(row.severity, null));
@@ -1061,8 +1113,8 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 	}
 
 	private String kindBadge(Row row) {
-		if ("serialization".equals(row.kind) || "type parameters".equals(row.kind)) {
-			return "<span class=\"badge kind modified\">" + row.kind + "</span>";
+		if (!row.kind.labelWithStatus) {
+			return "<span class=\"badge kind modified\">" + row.kind.label + "</span>";
 		}
 		String verb;
 		switch (row.status) {
@@ -1078,7 +1130,7 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 			default:
 				verb = "";
 		}
-		return "<span class=\"badge kind " + statusCss(row.status) + "\">" + verb + row.kind + "</span>";
+		return "<span class=\"badge kind " + statusCss(row.status) + "\">" + verb + row.kind.label + "</span>";
 	}
 
 	private static String statusCss(JApiChangeStatus status) {

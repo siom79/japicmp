@@ -8,7 +8,7 @@ SYNOPSIS
         java -jar japicmp.jar [-a <accessModifier>] [(-b | --only-incompatible)]
                 [(-e <excludes> | --exclude <excludes>)] [--exclude-exclusively]
                 [(-h | --help)] [--html-file <pathToHtmlOutputFile>]
-                [--html-output-old <pathToOldHtmlOutputFile>]
+                [--html-file-old <pathToHtmlOutputFileOld>]
                 [--html-stylesheet <pathToHtmlStylesheet>]
                 [(-i <includes> | --include <includes>)] [--ignore-missing-classes]
                 [--ignore-missing-classes-by-regex <ignoreMissingClassesByRegEx>...]
@@ -54,7 +54,7 @@ OPTIONS
         --html-file <pathToHtmlOutputFile>
             Provides the path to the html output file.
 
-        --html-output-old <pathToOldHtmlOutputFile>
+        --html-file-old <pathToHtmlOutputFileOld>
             Provides the path to an html output file that is written in the
             old report layout (japicmp <= 0.27.0).
 
