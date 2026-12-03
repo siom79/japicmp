@@ -45,12 +45,23 @@ underlined. Every change has its own anchor (`#`), so you can link directly to i
 
 <img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava_details.png" alt="HTML Report: details of a class"></img>
 
-The colors of the report follow the [japicmp website](https://www.japicmp.de). For readers with low vision the button
-*High contrast* in the upper right corner switches to a bright theme in which all texts have a contrast ratio of at
-least 7:1 (WCAG AAA). The browser remembers this choice, and the bright theme is also used automatically if the
-operating system is set to increase the contrast:
+The report uses a light theme in which all texts have a contrast ratio of at least 7:1 (WCAG AAA):
 
-<img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava_high_contrast.png" alt="HTML Report with high contrast"></img>
+<img src="https://raw.github.com/siom79/japicmp/master/doc/japicmp_guava_light.png" alt="HTML Report with the light theme"></img>
+
+The button in the upper right corner switches between the light theme and a dark theme in the colors of the
+[japicmp website](https://www.japicmp.de). The browser remembers this choice. Without a choice, the report follows the
+operating system: it is dark if the system prefers a dark color scheme, and always light if the system is set to
+increase the contrast. A printout is always light.
+
+To make the dark theme the default of your reports, pass the stylesheet
+[japicmp-dark.css](https://github.com/siom79/japicmp/blob/master/doc/japicmp-dark.css) with `--html-stylesheet`
+(Maven: `<htmlStylesheet>`). The example report above is generated this way:
+
+```
+java -jar japicmp.jar -o guava-18.0.jar -n guava-19.0.jar --old-classpath jsr305-3.0.2.jar --new-classpath jsr305-3.0.2.jar \
+	--only-modified --report-only-filename --reproducible-report --html-file japicmp_guava.html --html-stylesheet japicmp-dark.css
+```
 
 The report is complete without JavaScript; the script only adds the search, the filters, the expand/collapse buttons
 and the theme switch.

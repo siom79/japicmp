@@ -368,9 +368,11 @@ class HtmlOutputGeneratorTest {
 		Elements button = document.select("header .headbar button#japicmp-theme");
 		assertThat(button.size(), is(1));
 		assertThat(button.hasAttr("hidden"), is(true));
-		assertThat(button.attr("aria-pressed"), is("false"));
+		assertThat(button.select(".label").text(), is("Dark theme"));
 		assertThat(document.head().select("script").html(), containsString("data-japicmp-theme"));
-		assertThat(document.head().select("style").html(), containsString(":root[data-japicmp-theme=\"light\"] .japicmp"));
+		String style = document.head().select("style").html();
+		assertThat(style, containsString(":root[data-japicmp-theme=\"light\"] .japicmp"));
+		assertThat(style, containsString(":root[data-japicmp-theme=\"dark\"] .japicmp"));
 	}
 
 	private static CtClass serializableClass(ClassPool classPool, long serialVersionUid) throws Exception {

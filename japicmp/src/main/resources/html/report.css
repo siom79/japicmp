@@ -1,27 +1,8 @@
 /* japicmp report: summary band, sticky filter bar, class index, collapsible class cards with signature diffs */
-/* Default theme: colors of www.japicmp.de. Bright theme: contrast of at least 7:1 (WCAG AAA). */
-.japicmp-page, .japicmp {
-	--bg: #414b53;
-	--surface: #374047;
-	--surface-2: #2b3238;
-	--fg: #ffffff;
-	--muted: #d0d7dd;
-	--line: #8f9ba4;
-	--accent: #c5d928; --on-accent: #273238;
-	--accent-soft: #4b5530;
-	--bin: #ff9a90; --bin-soft: #5b3438;
-	--src: #ffc46b; --src-soft: #574428;
-	--ser: #d9c2ff; --ser-soft: #4a3f63;
-	--ok: #9be3b5; --ok-soft: #2f5142;
-	--info: #d0d7dd; --info-soft: #2b3238;
-	--mod: #f5e07a; --mod-soft: #535028;
-	--ins: #2e5a3c; --ins-fg: #c8f5d5;
-	--del: #64343a; --del-fg: #ffd0cb;
-	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-	--font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
-	color-scheme: dark;
-}
-:root[data-japicmp-theme="light"] .japicmp-page, :root[data-japicmp-theme="light"] .japicmp {
+/* Light theme (default): contrast of at least 7:1 (WCAG AAA). Dark theme: colors of www.japicmp.de. */
+/* The light selectors with the attribute win over a custom stylesheet that makes .japicmp dark by default,
+   so that the theme switch keeps working. */
+.japicmp-page, .japicmp, :root[data-japicmp-theme="light"] .japicmp-page, :root[data-japicmp-theme="light"] .japicmp {
 	--bg: #ffffff;
 	--surface: #ffffff;
 	--surface-2: #eef1f4;
@@ -39,6 +20,32 @@
 	--ins: #c6ead1; --ins-fg: #063a1a;
 	--del: #f9cfca; --del-fg: #690b05;
 	color-scheme: light;
+}
+.japicmp-page, .japicmp {
+	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+/* only on screen: a printout stays light, as browsers do not print backgrounds by default */
+@media screen {
+	:root[data-japicmp-theme="dark"] .japicmp-page, :root[data-japicmp-theme="dark"] .japicmp {
+		--bg: #414b53;
+		--surface: #374047;
+		--surface-2: #2b3238;
+		--fg: #ffffff;
+		--muted: #d0d7dd;
+		--line: #8f9ba4;
+		--accent: #c5d928; --on-accent: #273238;
+		--accent-soft: #4b5530;
+		--bin: #ff9a90; --bin-soft: #5b3438;
+		--src: #ffc46b; --src-soft: #574428;
+		--ser: #d9c2ff; --ser-soft: #4a3f63;
+		--ok: #9be3b5; --ok-soft: #2f5142;
+		--info: #d0d7dd; --info-soft: #2b3238;
+		--mod: #f5e07a; --mod-soft: #535028;
+		--ins: #2e5a3c; --ins-fg: #c8f5d5;
+		--del: #64343a; --del-fg: #ffd0cb;
+		color-scheme: dark;
+	}
 }
 
 .japicmp, .japicmp * { box-sizing: border-box; }

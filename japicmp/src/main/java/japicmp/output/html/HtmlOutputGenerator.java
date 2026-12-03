@@ -170,8 +170,8 @@ public class HtmlOutputGenerator extends OutputGenerator<HtmlOutput> {
 		StringBuilder sb = new StringBuilder();
 		sb.append("<header class=\"head\">\n<div class=\"headbar\"><span class=\"eyebrow\">japicmp report</span>");
 		// shown by the script, the theme cannot be switched without it
-		sb.append("<button class=\"btn theme\" id=\"japicmp-theme\" type=\"button\" aria-pressed=\"false\" hidden title=\"Bright theme with high contrast\">")
-			.append("<span class=\"ico\" aria-hidden=\"true\">&#9728;</span> High contrast</button></div>\n");
+		sb.append("<button class=\"btn theme\" id=\"japicmp-theme\" type=\"button\" hidden title=\"Switch between the light and the dark theme\">")
+			.append("<span class=\"ico\" aria-hidden=\"true\">&#9790;</span> <span class=\"label\">Dark theme</span></button></div>\n");
 		sb.append("<h1 class=\"title\">").append(escape(getTitle())).append("</h1>\n");
 		sb.append("<div class=\"compare\"><code>").append(escape(options.joinOldArchives())).append("</code><span aria-hidden=\"true\">→</span><code>")
 			.append(escape(options.joinNewArchives())).append("</code></div>\n");

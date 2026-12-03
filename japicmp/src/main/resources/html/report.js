@@ -4,20 +4,29 @@
 	var themeButton = document.getElementById("japicmp-theme");
 	if (themeButton) {
 		var html = document.documentElement;
+		var report = themeButton.closest ? themeButton.closest(".japicmp") : null;
+		var isDark = function () {
+			var theme = html.getAttribute("data-japicmp-theme");
+			if (theme) {
+				return theme === "dark";
+			}
+			// without a choice the default applies, which a custom stylesheet may have changed to dark
+			return !!report && window.getComputedStyle(report).colorScheme === "dark";
+		};
+		// the button names the theme it switches to
 		var syncTheme = function () {
-			themeButton.setAttribute("aria-pressed", String(html.getAttribute("data-japicmp-theme") === "light"));
+			var dark = isDark();
+			themeButton.querySelector(".ico").textContent = dark ? "☀" : "☾";
+			themeButton.querySelector(".label").textContent = dark ? "Light theme" : "Dark theme";
 		};
 		themeButton.hidden = false;
 		syncTheme();
 		themeButton.addEventListener("click", function () {
-			var light = html.getAttribute("data-japicmp-theme") !== "light";
-			if (light) {
-				html.setAttribute("data-japicmp-theme", "light");
-			} else {
-				html.removeAttribute("data-japicmp-theme");
-			}
+			var theme = isDark() ? "light" : "dark";
+			// always set explicitly, so that the choice also wins over a custom default
+			html.setAttribute("data-japicmp-theme", theme);
 			try {
-				window.localStorage.setItem("japicmp-theme", light ? "light" : "default");
+				window.localStorage.setItem("japicmp-theme", theme);
 			} catch (e) {
 				// the choice is then only kept until the page is reloaded
 			}

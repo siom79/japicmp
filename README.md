@@ -118,7 +118,7 @@ in less than one second and therewith can be easily integrated in each build.
 * Comparison of two jar archives without the need to add all of their dependencies to the classpath.
 * Differences are printed on the command line in a simple diff format.
 * Differences can optionally be printed as [Markdown](https://www.markdownguide.org/), XML or HTML file.
-  The HTML report is a single page with a summary, search, filters and signature diffs, and offers a high contrast theme
+  The HTML report is a single page with a summary, search, filters and signature diffs, and offers a light (WCAG AAA) and a dark theme
   (see [Examples](https://siom79.github.io/japicmp/Examples.html)). The HTML report of japicmp 0.27.0 and earlier can still be generated in addition.
 * Per default private and package protected classes and class members are not compared. If necessary, the access modifier of the classes and class members to be
   compared can be set to public, protected, package or private.
