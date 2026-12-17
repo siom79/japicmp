@@ -232,14 +232,6 @@
 	</dependencyManagement>
 
 	<build>
-		<extensions>
-			<extension>
-				<groupId>org.apache.maven.wagon</groupId>
-				<artifactId>wagon-webdav-jackrabbit</artifactId>
-				<version>3.0.0</version>
-			</extension>
-		</extensions>
-
 		<plugins>
 			<plugin>
 				<artifactId>maven-javadoc-plugin</artifactId>
