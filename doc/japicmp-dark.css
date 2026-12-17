@@ -1,0 +1,27 @@
+/*
+ * Makes the dark theme the default of the japicmp HTML report, e.g.:
+ *   java -jar japicmp.jar ... --html-file report.html --html-stylesheet japicmp-dark.css
+ * The theme switch and the preference of the operating system still win over this default.
+ * A printout stays light, as browsers do not print backgrounds by default.
+ */
+@media screen {
+	.japicmp-page, .japicmp {
+		--bg: #414b53;
+		--surface: #374047;
+		--surface-2: #2b3238;
+		--fg: #ffffff;
+		--muted: #d0d7dd;
+		--line: #8f9ba4;
+		--accent: #c5d928; --on-accent: #273238;
+		--accent-soft: #4b5530;
+		--bin: #ff9a90; --bin-soft: #5b3438;
+		--src: #ffc46b; --src-soft: #574428;
+		--ser: #d9c2ff; --ser-soft: #4a3f63;
+		--ok: #9be3b5; --ok-soft: #2f5142;
+		--info: #d0d7dd; --info-soft: #2b3238;
+		--mod: #f5e07a; --mod-soft: #535028;
+		--ins: #2e5a3c; --ins-fg: #c8f5d5;
+		--del: #64343a; --del-fg: #ffd0cb;
+		color-scheme: dark;
+	}
+}
