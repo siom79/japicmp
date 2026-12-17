@@ -3,6 +3,11 @@ Versions
 
 The following versions of japicmp are available:
 
+1.0.0 (2026-12-17)
+-------------------
+* New modern HTML report with light and dark theme; the pre-0.28 report remains available via `--html-file-old` (CLI) or `htmlOutputOld` (Maven plugin) [#544](https://github.com/siom79/japicmp/pull/544)
+* Fixed dependabot alerts [#539](https://github.com/siom79/japicmp/pull/539)
+
 0.28.0 (2026-11-27)
 -------------------
 * maven plugin now supports automatic resolution of separate old/new classpaths [#536](https://github.com/siom79/japicmp/pull/536)
