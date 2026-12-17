@@ -42,6 +42,10 @@ mvn site                                         # spotbugs, checkstyle and japi
 5. **Filtering**: `filter/` (package, class, method, field and annotation include/exclude, javadoc-like patterns) is applied while loading. `output.OutputFilter` additionally filters the result tree for reporting (only modifications, only incompatible, synthetic).
 6. **Output**: generators in `output/` (`stdout`, `xml` via JAXB, `markdown`, `html`, `semver`, `incompatible`). `versioning/` computes the semantic version verdict.
 
+### HTML report
+
+- `output/html/HtmlOutputGenerator` produces a single page report. Its templates are `src/main/resources/html/report.html`, `report.css` and `report.js`. They are loaded by `TemplateEngine` and inlined into the page, so the output is one self-contained HTML file.
+- `HtmlOutputGeneratorOld` keeps the pre-0.28 report available (CLI `--html-file-old`, Maven parameter `htmlOutputOld`). Don't change its output when you work on the new report.
 
 ## Release
 
