@@ -5,11 +5,14 @@ import static org.hamcrest.core.StringContains.containsString;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import japicmp.cmp.ClassesHelper;
@@ -39,6 +42,8 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResult;
+import org.eclipse.aether.resolution.VersionRangeRequest;
+import org.eclipse.aether.resolution.VersionRangeResult;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -488,6 +493,99 @@ final class JApiCmpProcessorTest extends AbstractTest {
 			assertThat(msg, containsString("japicmp.Test.field:FIELD_REMOVED"));
 			assertThat(msg, containsString("japicmp.Test:SUPERCLASS_REMOVED"));
 		}
+	}
+
+	@Test
+	void testGetComparisonArtifactLogsResolvedVersion() throws Exception {
+		MavenProject mavenProject = mock(MavenProject.class);
+		org.apache.maven.artifact.Artifact projectArtifact =
+			mock(org.apache.maven.artifact.Artifact.class);
+		when(projectArtifact.getGroupId()).thenReturn("groupId");
+		when(projectArtifact.getArtifactId()).thenReturn("artifactId");
+		when(projectArtifact.getClassifier()).thenReturn("");
+		when(projectArtifact.getType()).thenReturn("jar");
+		when(mavenProject.getArtifact()).thenReturn(projectArtifact);
+
+		RemoteRepository remoteRepo = new RemoteRepository.Builder("default", "releases",
+			"https://repo.maven.apache.org/maven2").build();
+		RepositorySystem repoSystem = mock(RepositorySystem.class);
+		VersionRangeRequest rangeRequest = new VersionRangeRequest(
+			new DefaultArtifact("groupId", "artifactId", "jar", "(,1.0)"),
+			Collections.singletonList(remoteRepo), null);
+		VersionRangeResult rangeResult = new VersionRangeResult(rangeRequest);
+		org.eclipse.aether.version.Version resolvedVersion =
+			mock(org.eclipse.aether.version.Version.class);
+		when(resolvedVersion.toString()).thenReturn("1.0");
+		rangeResult.setVersions(new ArrayList<>(Collections.singletonList(resolvedVersion)));
+		when(repoSystem.resolveVersionRange(any(), any())).thenReturn(rangeResult);
+
+		File resolvedFile = Files.createTempFile("artifactId-1.0", ".jar").toFile();
+		when(repoSystem.resolveArtifact(any(), any())).thenAnswer(invocation -> {
+			ArtifactRequest request = invocation.getArgument(1);
+			Artifact artifact = request.getArtifact();
+			return new ArtifactResult(request).setArtifact(artifact.setFile(resolvedFile));
+		});
+
+		MavenParameters params = new MavenParameters(new ArrayList<>(), mavenProject,
+			mock(MojoExecution.class), "(,1.0)", repoSystem,
+			mock(RepositorySystemSession.class), Collections.singletonList(remoteRepo));
+		PluginParameters paramsWithNoVersions = new PluginParameters(false, null, null,
+			configParams, null, null, null, false, null, null, null, null,
+			new SkipReport(), new BreakBuild());
+		JApiCmpProcessor processor = new JApiCmpProcessor(paramsWithNoVersions, params, logger);
+
+		Method method = JApiCmpProcessor.class.getDeclaredMethod("getComparisonArtifact");
+		method.setAccessible(true);
+		Artifact result = (Artifact) method.invoke(processor);
+
+		assertEquals("1.0", result.getVersion());
+		verify(logger, atLeastOnce()).info("Resolved old artifact version: 1.0");
+	}
+
+	@Test
+	void testGetComparisonArtifactExposesVersionRangeExceptions() throws Exception {
+		configParams.setIgnoreMissingOldVersion(false);
+		MavenProject mavenProject = mock(MavenProject.class);
+		org.apache.maven.artifact.Artifact projectArtifact =
+			mock(org.apache.maven.artifact.Artifact.class);
+		when(projectArtifact.getGroupId()).thenReturn("groupId");
+		when(projectArtifact.getArtifactId()).thenReturn("artifactId");
+		when(projectArtifact.getClassifier()).thenReturn("");
+		when(projectArtifact.getType()).thenReturn("jar");
+		when(mavenProject.getArtifact()).thenReturn(projectArtifact);
+
+		RepositorySystem repoSystem = mock(RepositorySystem.class);
+		RemoteRepository remoteRepo = new RemoteRepository.Builder("default", "releases",
+			"https://repo.maven.apache.org/maven2").build();
+		VersionRangeRequest rangeRequest = new VersionRangeRequest(
+			new DefaultArtifact("groupId", "artifactId", "jar", "(,1.0)"),
+			Collections.singletonList(remoteRepo), null);
+		VersionRangeResult rangeResult = new VersionRangeResult(rangeRequest);
+		Exception firstException = new IllegalStateException("metadata unavailable");
+		Exception secondException = new IllegalArgumentException("invalid metadata");
+		rangeResult.addException(firstException);
+		rangeResult.addException(secondException);
+		rangeResult.setVersions(new ArrayList<>());
+		when(repoSystem.resolveVersionRange(any(), any())).thenReturn(rangeResult);
+
+		MavenParameters params = new MavenParameters(new ArrayList<>(), mavenProject,
+			mock(MojoExecution.class), "(,1.0)", repoSystem,
+			mock(RepositorySystemSession.class),
+			Collections.singletonList(new RemoteRepository.Builder("default", "releases",
+				"https://repo.maven.apache.org/maven2").build()));
+		JApiCmpProcessor processor = new JApiCmpProcessor(pluginParams, params, logger);
+
+		Method method = JApiCmpProcessor.class.getDeclaredMethod("getComparisonArtifact");
+		method.setAccessible(true);
+		InvocationTargetException exception = assertThrows(InvocationTargetException.class,
+			() -> method.invoke(processor));
+
+		assertTrue(exception.getCause() instanceof MojoFailureException);
+		assertThat(exception.getCause().getMessage(), containsString("metadata unavailable"));
+		assertEquals(2, exception.getCause().getSuppressed().length);
+		assertSame(firstException, exception.getCause().getSuppressed()[0]);
+		assertSame(secondException, exception.getCause().getSuppressed()[1]);
+		verify(logger, atLeastOnce()).warn(any(), any());
 	}
 
 	@Test

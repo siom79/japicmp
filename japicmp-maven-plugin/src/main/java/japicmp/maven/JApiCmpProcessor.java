@@ -203,7 +203,8 @@ public class JApiCmpProcessor {
 			log.debug("Trying version range: " + versionRangeRequest);
 			final VersionRangeResult versionRangeResult = mavenParameters.repoSystem().resolveVersionRange(
 				mavenParameters.repoSession(), versionRangeRequest);
-			log.debug("Version range result: " + versionRangeRequest);
+			log.debug("Version range result: " + versionRangeResult);
+			logVersionRangeExceptions(versionRangeResult);
 			final List<org.eclipse.aether.version.Version> versions = versionRangeResult.getVersions();
 			filterSnapshots(versions);
 			filterVersionPattern(versions);
@@ -212,6 +213,7 @@ public class JApiCmpProcessor {
 				final DefaultArtifact artifactVersion = createDefaultArtifact(mavenProject,
 					versions.get(versions.size() - 1)
 						.toString());
+				log.info("Resolved old artifact version: " + artifactVersion.getVersion());
 				final ArtifactRequest artifactRequest = new ArtifactRequest(artifactVersion,
 					mavenParameters.remoteRepos(), null);
 				final ArtifactResult artifactResult = mavenParameters.repoSystem().resolveArtifact(
@@ -219,23 +221,52 @@ public class JApiCmpProcessor {
 				processArtifactResult(artifactVersion, artifactResult);
 				return artifactResult.getArtifact();
 			} else {
+				final String exceptionDetails = getVersionRangeExceptionDetails(versionRangeResult);
 				if (ignoreMissingOldVersion(ConfigurationVersion.OLD)) {
 					log.warn("Ignoring missing old artifact version: "
 						+ artifactVersionRange.getGroupId()
 						+ ":"
-						+ artifactVersionRange.getArtifactId());
+						+ artifactVersionRange.getArtifactId()
+						+ exceptionDetails);
 					return null;
 				} else {
-					throw new MojoFailureException("Could not find previous version for artifact: "
+					final String message = "Could not find previous version for artifact: "
 						+ artifactVersionRange.getGroupId()
 						+ ":"
-						+ artifactVersionRange.getArtifactId());
+						+ artifactVersionRange.getArtifactId()
+						+ exceptionDetails;
+					final MojoFailureException exception = new MojoFailureException(message);
+					if (versionRangeResult.getExceptions() != null) {
+						for (Exception versionRangeException : versionRangeResult.getExceptions()) {
+							exception.addSuppressed(versionRangeException);
+						}
+					}
+					throw exception;
 				}
 			}
 		} catch (final VersionRangeResolutionException | ArtifactResolutionException e) {
 			log.error("Failed to retrieve comparison artifact: " + e.getMessage(), e);
 			throw new MojoFailureException(e.getMessage(), e);
 		}
+	}
+
+	private void logVersionRangeExceptions(final VersionRangeResult versionRangeResult) {
+		if (versionRangeResult.getExceptions() != null) {
+			for (Exception exception : versionRangeResult.getExceptions()) {
+				log.warn("Failed to resolve a version range entry: " + exception.getMessage(), exception);
+			}
+		}
+	}
+
+	private String getVersionRangeExceptionDetails(final VersionRangeResult versionRangeResult) {
+		if (versionRangeResult.getExceptions() == null || versionRangeResult.getExceptions().isEmpty()) {
+			return "";
+		}
+		final List<String> messages = new ArrayList<>();
+		for (Exception exception : versionRangeResult.getExceptions()) {
+			messages.add(exception.getMessage());
+		}
+		return ". Version range resolution exceptions: " + String.join("; ", messages);
 	}
 
 	private void processArtifactResult(final DefaultArtifact artifactVersion,
@@ -319,7 +350,7 @@ public class JApiCmpProcessor {
 				if (artifact != null) {
 					final File file = artifact.getFile();
 					if (file != null) {
-						oldArchives.add(new JApiCmpArchive(file, FileHelper.guessVersion(file)));
+						oldArchives.add(new JApiCmpArchive(file, artifact.getVersion()));
 						oldClassPathRoots.add(artifact);
 					} else {
 						handleMissingArtifactFile(artifact);
