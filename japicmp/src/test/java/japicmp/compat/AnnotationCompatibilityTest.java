@@ -378,4 +378,97 @@ class AnnotationCompatibilityTest {
 		assertThat(removedField.getAnnotations().get(0).getFullyQualifiedName(), is("java.lang.Deprecated"));
 		assertThat(removedField.getAnnotations().get(0).getChangeStatus(), is(JApiChangeStatus.REMOVED));
 	}
+
+	@Test
+	void testElementWithDefaultValueAddedToAnnotation() throws Exception {
+		JApiClass jApiClass = compareAnnotationElements(Collections.emptyList(), Collections.singletonList(elementWithDefaultValue(false)));
+		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
+		assertThat(jApiMethod.getChangeStatus(), is(JApiChangeStatus.NEW));
+		assertThat(jApiMethod.getCompatibilityChanges(), is(Collections.singletonList(new JApiCompatibilityChange(JApiCompatibilityChangeType.METHOD_ADDED_TO_PUBLIC_CLASS))));
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(true));
+	}
+
+	@Test
+	void testElementWithoutDefaultValueAddedToAnnotation() throws Exception {
+		JApiClass jApiClass = compareAnnotationElements(Collections.emptyList(), Collections.singletonList(elementWithoutDefaultValue()));
+		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
+		assertThat(jApiMethod.getCompatibilityChanges(), hasItem(new JApiCompatibilityChange(JApiCompatibilityChangeType.METHOD_ABSTRACT_ADDED_TO_CLASS)));
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(false));
+	}
+
+	@Test
+	void testDefaultValueOfAnnotationElementRemoved() throws Exception {
+		JApiClass jApiClass = compareAnnotationElement(elementWithDefaultValue(false), elementWithoutDefaultValue());
+		assertElementIsModified(jApiClass, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED);
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(false));
+	}
+
+	@Test
+	void testDefaultValueOfAnnotationElementAdded() throws Exception {
+		JApiClass jApiClass = compareAnnotationElement(elementWithoutDefaultValue(), elementWithDefaultValue(false));
+		assertElementIsModified(jApiClass, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_ADDED);
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(true));
+	}
+
+	@Test
+	void testDefaultValueOfAnnotationElementChanged() throws Exception {
+		JApiClass jApiClass = compareAnnotationElement(elementWithDefaultValue(false), elementWithDefaultValue(true));
+		assertElementIsModified(jApiClass, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_CHANGED);
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(true));
+	}
+
+	@Test
+	void testDefaultValueOfAnnotationElementUnchanged() throws Exception {
+		JApiClass jApiClass = compareAnnotationElement(elementWithDefaultValue(false), elementWithDefaultValue(false));
+		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
+		assertThat(jApiMethod.getChangeStatus(), is(JApiChangeStatus.UNCHANGED));
+		assertThat(jApiMethod.getCompatibilityChanges(), is(Collections.emptyList()));
+	}
+
+	private void assertElementIsModified(JApiClass jApiClass, JApiCompatibilityChangeType expectedChange) {
+		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
+		assertThat(jApiClass.getChangeStatus(), is(JApiChangeStatus.MODIFIED));
+		assertThat(jApiMethod.getChangeStatus(), is(JApiChangeStatus.MODIFIED));
+		assertThat(jApiMethod.getCompatibilityChanges(), is(Collections.singletonList(new JApiCompatibilityChange(expectedChange))));
+	}
+
+	private JApiClass compareAnnotationElement(CtMethodBuilder oldElement, CtMethodBuilder newElement) throws Exception {
+		return compareAnnotationElements(Collections.singletonList(oldElement), Collections.singletonList(newElement));
+	}
+
+	private CtMethodBuilder elementWithDefaultValue(boolean defaultValue) {
+		return elementWithoutDefaultValue().annotationDefault(new CtElement("disableBuilder", defaultValue));
+	}
+
+	private CtMethodBuilder elementWithoutDefaultValue() {
+		return CtMethodBuilder.create().publicAccess().abstractMethod().returnType(CtClass.booleanType).name("disableBuilder").body(null);
+	}
+
+	private JApiClass compareAnnotationElements(List<CtMethodBuilder> oldElements, List<CtMethodBuilder> newElements) throws Exception {
+		List<JApiClass> jApiClasses = ClassesHelper.compareClasses(new JarArchiveComparatorOptions(), new ClassesHelper.ClassesGenerator() {
+			@Override
+			public List<CtClass> createOldClasses(ClassPool classPool) throws Exception {
+				return Collections.singletonList(createAnnotation(classPool, oldElements));
+			}
+
+			@Override
+			public List<CtClass> createNewClasses(ClassPool classPool) throws Exception {
+				return Collections.singletonList(createAnnotation(classPool, newElements));
+			}
+		});
+		return getJApiClass(jApiClasses, "japicmp.Builder");
+	}
+
+	private CtClass createAnnotation(ClassPool classPool, List<CtMethodBuilder> elements) throws CannotCompileException {
+		CtClass anAnnotation = CtAnnotationBuilder.create().name("japicmp.Builder").addToClassPool(classPool);
+		for (CtMethodBuilder element : elements) {
+			element.addToClass(anAnnotation);
+		}
+		return anAnnotation;
+	}
 }

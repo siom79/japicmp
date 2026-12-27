@@ -4,6 +4,7 @@ import japicmp.cmp.JarArchiveComparator;
 import japicmp.cmp.JarArchiveComparatorOptions;
 import japicmp.exception.JApiCmpException;
 import japicmp.model.*;
+import japicmp.util.AnnotationHelper;
 import japicmp.util.ClassHelper;
 import japicmp.util.ModifierHelper;
 import japicmp.util.SignatureParser;
@@ -438,6 +439,7 @@ public class CompatibilityChanges {
 				checkIfAnnotationsChanged(method, classMap);
 				checkIfVarargsChanged(method);
 				checkIfNativeChanged(method);
+				checkIfAnnotationElementDefaultChanged(method);
 				checkIfParametersGenericsChanged(method);
 				if (method.getChangeStatus().isNotNewOrRemoved()) {
 					checkIfGenericTemplatesHaveChanged(method);
@@ -563,6 +565,22 @@ public class CompatibilityChanges {
 		}
 	}
 
+	private void checkIfAnnotationElementDefaultChanged(JApiMethod method) {
+		switch (method.getAnnotationDefaultChangeStatus()) {
+			case NEW:
+				addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_ADDED);
+				break;
+			case MODIFIED:
+				addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_CHANGED);
+				break;
+			case REMOVED:
+				addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED);
+				break;
+			default:
+				break;
+		}
+	}
+
 	private void checkIfVarargsChanged(JApiBehavior behavior) {
 		if (behavior.getVarargsModifier().hasChangedFromTo(VarargsModifier.VARARGS, VarargsModifier.NON_VARARGS)) {
 			addCompatibilityChange(behavior, JApiCompatibilityChangeType.METHOD_NO_LONGER_VARARGS);
@@ -630,13 +648,21 @@ public class CompatibilityChanges {
 						if (!implementedMethods.isEmpty()) {
 							overridesAbstract = true;
 						}
-						if (!overridesAbstract) {
+						if (!overridesAbstract && !isAnnotationElementWithDefaultValue(method)) {
 							addCompatibilityChange(method, JApiCompatibilityChangeType.METHOD_ABSTRACT_ADDED_TO_CLASS);
 						}
 					}
 				}
 			}
 		}
+	}
+
+	/**
+	 * Elements of annotation types are always abstract, but existing usages of the annotation remain valid if a new
+	 * element has a default value (section 13.5.7 of "Java Language Specification" SE7).
+	 */
+	private boolean isAnnotationElementWithDefaultValue(JApiMethod method) {
+		return method.getNewMethod().flatMap(AnnotationHelper::getDefaultValue).isPresent();
 	}
 
 	private List<JApiMethod> getOverriddenMethods(final JApiClass jApiClass, final Map<String, JApiClass> classMap, final JApiMethod method) {

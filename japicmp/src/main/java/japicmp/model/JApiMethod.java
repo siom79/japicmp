@@ -1,6 +1,7 @@
 package japicmp.model;
 
 import japicmp.cmp.JarArchiveComparator;
+import japicmp.util.AnnotationHelper;
 import japicmp.util.OptionalHelper;
 import japicmp.util.SignatureParser;
 import javassist.CtMethod;
@@ -27,8 +28,26 @@ public class JApiMethod extends JApiBehavior {
 			if (this.returnType.getChangeStatus() != JApiChangeStatus.UNCHANGED) {
 				changeStatus = JApiChangeStatus.MODIFIED;
 			}
+			if (getAnnotationDefaultChangeStatus() != JApiChangeStatus.UNCHANGED) {
+				changeStatus = JApiChangeStatus.MODIFIED;
+			}
 		}
 		return changeStatus;
+	}
+
+	/**
+	 * Returns how the default value of this annotation element has changed.
+	 *
+	 * @return the change status of the default value; {@link JApiChangeStatus#UNCHANGED} if the method does not exist
+	 * in both versions or does not have a default value in any of them
+	 */
+	@XmlTransient
+	public JApiChangeStatus getAnnotationDefaultChangeStatus() {
+		if (!oldMethod.isPresent() || !newMethod.isPresent()) {
+			return JApiChangeStatus.UNCHANGED;
+		}
+		return new JApiAnnotationElement(getName(), AnnotationHelper.getDefaultValue(oldMethod.get()),
+			AnnotationHelper.getDefaultValue(newMethod.get()), JApiChangeStatus.UNCHANGED).getChangeStatus();
 	}
 
 	@Override

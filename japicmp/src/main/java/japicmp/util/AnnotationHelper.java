@@ -3,9 +3,12 @@ package japicmp.util;
 import japicmp.cmp.JarArchiveComparatorOptions;
 import japicmp.model.JApiAnnotation;
 import japicmp.model.JApiChangeStatus;
+import javassist.CtMethod;
+import javassist.bytecode.AnnotationDefaultAttribute;
 import javassist.bytecode.AnnotationsAttribute;
 import javassist.bytecode.ClassFile;
 import javassist.bytecode.annotation.Annotation;
+import javassist.bytecode.annotation.MemberValue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -109,5 +112,10 @@ public class AnnotationHelper {
 			}
 		}
 		return false;
+	}
+
+	public static Optional<MemberValue> getDefaultValue(CtMethod annotationElement) {
+		AnnotationDefaultAttribute defaultAttribute = (AnnotationDefaultAttribute) annotationElement.getMethodInfo2().getAttribute(AnnotationDefaultAttribute.tag);
+		return Optional.ofNullable(defaultAttribute).map(AnnotationDefaultAttribute::getDefaultValue);
 	}
 }
