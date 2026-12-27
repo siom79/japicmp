@@ -4,13 +4,13 @@ import japicmp.cmp.JarArchiveComparator;
 import japicmp.cmp.JarArchiveComparatorOptions;
 import japicmp.exception.JApiCmpException;
 import japicmp.model.*;
+import japicmp.util.AnnotationHelper;
 import japicmp.util.ClassHelper;
 import japicmp.util.ModifierHelper;
 import japicmp.util.SignatureParser;
 import javassist.ClassPool;
 import javassist.CtClass;
 import javassist.NotFoundException;
-import javassist.bytecode.AnnotationDefaultAttribute;
 
 import java.util.*;
 
@@ -439,6 +439,7 @@ public class CompatibilityChanges {
 				checkIfAnnotationsChanged(method, classMap);
 				checkIfVarargsChanged(method);
 				checkIfNativeChanged(method);
+				checkIfAnnotationElementDefaultRemoved(method);
 				checkIfParametersGenericsChanged(method);
 				if (method.getChangeStatus().isNotNewOrRemoved()) {
 					checkIfGenericTemplatesHaveChanged(method);
@@ -564,6 +565,12 @@ public class CompatibilityChanges {
 		}
 	}
 
+	private void checkIfAnnotationElementDefaultRemoved(JApiMethod method) {
+		if (method.isAnnotationElementDefaultRemoved()) {
+			addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED);
+		}
+	}
+
 	private void checkIfVarargsChanged(JApiBehavior behavior) {
 		if (behavior.getVarargsModifier().hasChangedFromTo(VarargsModifier.VARARGS, VarargsModifier.NON_VARARGS)) {
 			addCompatibilityChange(behavior, JApiCompatibilityChangeType.METHOD_NO_LONGER_VARARGS);
@@ -645,9 +652,7 @@ public class CompatibilityChanges {
 	 * element has a default value (section 13.5.7 of "Java Language Specification" SE7).
 	 */
 	private boolean isAnnotationElementWithDefaultValue(JApiMethod method) {
-		return method.getNewMethod()
-			.map(newMethod -> newMethod.getMethodInfo2().getAttribute(AnnotationDefaultAttribute.tag) != null)
-			.orElse(false);
+		return method.getNewMethod().map(AnnotationHelper::hasDefaultValue).orElse(false);
 	}
 
 	private List<JApiMethod> getOverriddenMethods(final JApiClass jApiClass, final Map<String, JApiClass> classMap, final JApiMethod method) {

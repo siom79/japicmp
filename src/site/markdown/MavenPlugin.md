@@ -276,6 +276,7 @@ for each check. This allows you to customize the following verifications:
 |------------------------------------------------|---------------------------|---------------------------|--------------------------------|
 | ANNOTATION_ADDED                               | true                      | true                      | PATCH                          |
 | ANNOTATION_DEPRECATED_ADDED                    | true                      | true                      | MINOR                          |
+| ANNOTATION_ELEMENT_DEFAULT_REMOVED             | true                      | false                     | MINOR                          |
 | ANNOTATION_MODIFIED                            | true                      | true                      | PATCH                          |
 | ANNOTATION_REMOVED                             | true                      | true                      | PATCH                          |
 | CLASS_GENERIC_TEMPLATE_CHANGED                 | true                      | false                     | MINOR                          |

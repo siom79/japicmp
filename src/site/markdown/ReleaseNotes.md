@@ -3,8 +3,9 @@ Versions
 
 The following versions of japicmp are available:
 
-1.0.1 (2026-12-27)
+1.1.0 (2026-12-27)
 -------------------
+* New compatibility change ANNOTATION_ELEMENT_DEFAULT_REMOVED: removing the default value of an annotation element is now reported as source incompatible [#547](https://github.com/siom79/japicmp/issues/547)
 * New annotation elements with a default value are no longer reported as METHOD_ABSTRACT_ADDED_TO_CLASS [#249](https://github.com/siom79/japicmp/issues/249)
 
 1.0.0 (2026-12-17)

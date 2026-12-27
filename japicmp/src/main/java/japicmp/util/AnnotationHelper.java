@@ -3,6 +3,8 @@ package japicmp.util;
 import japicmp.cmp.JarArchiveComparatorOptions;
 import japicmp.model.JApiAnnotation;
 import japicmp.model.JApiChangeStatus;
+import javassist.CtMethod;
+import javassist.bytecode.AnnotationDefaultAttribute;
 import javassist.bytecode.AnnotationsAttribute;
 import javassist.bytecode.ClassFile;
 import javassist.bytecode.annotation.Annotation;
@@ -109,5 +111,9 @@ public class AnnotationHelper {
 			}
 		}
 		return false;
+	}
+
+	public static boolean hasDefaultValue(CtMethod annotationElement) {
+		return annotationElement.getMethodInfo2().getAttribute(AnnotationDefaultAttribute.tag) != null;
 	}
 }
