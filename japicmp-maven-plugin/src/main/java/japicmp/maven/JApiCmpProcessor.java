@@ -213,7 +213,12 @@ public class JApiCmpProcessor {
 				final DefaultArtifact artifactVersion = createDefaultArtifact(mavenProject,
 					versions.get(versions.size() - 1)
 						.toString());
-				log.info("Resolved old artifact version: " + artifactVersion.getVersion());
+				log.info("Resolved old artifact version: "
+					+ artifactVersion.getGroupId()
+					+ ":"
+					+ artifactVersion.getArtifactId()
+					+ ":"
+					+ artifactVersion.getVersion());
 				final ArtifactRequest artifactRequest = new ArtifactRequest(artifactVersion,
 					mavenParameters.remoteRepos(), null);
 				final ArtifactResult artifactResult = mavenParameters.repoSystem().resolveArtifact(
@@ -230,17 +235,13 @@ public class JApiCmpProcessor {
 						+ exceptionDetails);
 					return null;
 				} else {
-					final String message = "Could not find previous version for artifact: "
-						+ artifactVersionRange.getGroupId()
-						+ ":"
-						+ artifactVersionRange.getArtifactId()
-						+ exceptionDetails;
-					final MojoFailureException exception = new MojoFailureException(message);
-					if (versionRangeResult.getExceptions() != null) {
-						for (Exception versionRangeException : versionRangeResult.getExceptions()) {
-							exception.addSuppressed(versionRangeException);
-						}
-					}
+					final MojoFailureException exception = new MojoFailureException(
+						"Could not find previous version for artifact: "
+							+ artifactVersionRange.getGroupId()
+							+ ":"
+							+ artifactVersionRange.getArtifactId()
+							+ exceptionDetails);
+					addSuppressedExceptions(exception, versionRangeResult.getExceptions());
 					throw exception;
 				}
 			}
@@ -250,23 +251,31 @@ public class JApiCmpProcessor {
 		}
 	}
 
+	/**
+	 * Logs on debug level only, because a single unreachable repository is no problem as long as another one provides
+	 * the versions. If no version is found at all, the messages are part of the resulting warning or failure.
+	 */
 	private void logVersionRangeExceptions(final VersionRangeResult versionRangeResult) {
-		if (versionRangeResult.getExceptions() != null) {
-			for (Exception exception : versionRangeResult.getExceptions()) {
-				log.warn("Failed to resolve a version range entry: " + exception.getMessage(), exception);
-			}
+		for (Exception exception : versionRangeResult.getExceptions()) {
+			log.debug("Failed to resolve versions from a repository: " + exception.getMessage(), exception);
+		}
+	}
+
+	private void addSuppressedExceptions(final Exception exception, final List<Exception> suppressedExceptions) {
+		for (Exception suppressedException : suppressedExceptions) {
+			exception.addSuppressed(suppressedException);
 		}
 	}
 
 	private String getVersionRangeExceptionDetails(final VersionRangeResult versionRangeResult) {
-		if (versionRangeResult.getExceptions() == null || versionRangeResult.getExceptions().isEmpty()) {
+		if (versionRangeResult.getExceptions().isEmpty()) {
 			return "";
 		}
 		final List<String> messages = new ArrayList<>();
 		for (Exception exception : versionRangeResult.getExceptions()) {
 			messages.add(exception.getMessage());
 		}
-		return ". Version range resolution exceptions: " + String.join("; ", messages);
+		return " (version range resolution failed: " + String.join("; ", messages) + ")";
 	}
 
 	private void processArtifactResult(final DefaultArtifact artifactVersion,
