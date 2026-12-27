@@ -439,7 +439,7 @@ public class CompatibilityChanges {
 				checkIfAnnotationsChanged(method, classMap);
 				checkIfVarargsChanged(method);
 				checkIfNativeChanged(method);
-				checkIfAnnotationElementDefaultRemoved(method);
+				checkIfAnnotationElementDefaultChanged(method);
 				checkIfParametersGenericsChanged(method);
 				if (method.getChangeStatus().isNotNewOrRemoved()) {
 					checkIfGenericTemplatesHaveChanged(method);
@@ -565,9 +565,19 @@ public class CompatibilityChanges {
 		}
 	}
 
-	private void checkIfAnnotationElementDefaultRemoved(JApiMethod method) {
-		if (method.isAnnotationElementDefaultRemoved()) {
-			addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED);
+	private void checkIfAnnotationElementDefaultChanged(JApiMethod method) {
+		switch (method.getAnnotationDefaultChangeStatus()) {
+			case NEW:
+				addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_ADDED);
+				break;
+			case MODIFIED:
+				addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_CHANGED);
+				break;
+			case REMOVED:
+				addCompatibilityChange(method, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED);
+				break;
+			default:
+				break;
 		}
 	}
 
@@ -652,7 +662,7 @@ public class CompatibilityChanges {
 	 * element has a default value (section 13.5.7 of "Java Language Specification" SE7).
 	 */
 	private boolean isAnnotationElementWithDefaultValue(JApiMethod method) {
-		return method.getNewMethod().map(AnnotationHelper::hasDefaultValue).orElse(false);
+		return method.getNewMethod().flatMap(AnnotationHelper::getDefaultValue).isPresent();
 	}
 
 	private List<JApiMethod> getOverriddenMethods(final JApiClass jApiClass, final Map<String, JApiClass> classMap, final JApiMethod method) {

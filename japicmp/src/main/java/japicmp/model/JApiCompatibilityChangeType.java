@@ -9,6 +9,8 @@ import java.util.Comparator;
 public enum JApiCompatibilityChangeType {
 	ANNOTATION_ADDED(true, true, JApiSemanticVersionLevel.PATCH),
 	ANNOTATION_DEPRECATED_ADDED(true, true, JApiSemanticVersionLevel.MINOR),
+	ANNOTATION_ELEMENT_DEFAULT_ADDED(true, true, JApiSemanticVersionLevel.MINOR),
+	ANNOTATION_ELEMENT_DEFAULT_CHANGED(true, true, JApiSemanticVersionLevel.PATCH),
 	ANNOTATION_ELEMENT_DEFAULT_REMOVED(true, false, JApiSemanticVersionLevel.MINOR),
 	ANNOTATION_MODIFIED(true, true, JApiSemanticVersionLevel.PATCH),
 	ANNOTATION_REMOVED(true, true, JApiSemanticVersionLevel.PATCH),

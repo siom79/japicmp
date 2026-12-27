@@ -400,30 +400,45 @@ class AnnotationCompatibilityTest {
 
 	@Test
 	void testDefaultValueOfAnnotationElementRemoved() throws Exception {
-		JApiClass jApiClass = compareAnnotationElements(Collections.singletonList(elementWithDefaultValue(false)), Collections.singletonList(elementWithoutDefaultValue()));
-		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
-		assertThat(jApiClass.getChangeStatus(), is(JApiChangeStatus.MODIFIED));
-		assertThat(jApiMethod.getChangeStatus(), is(JApiChangeStatus.MODIFIED));
-		assertThat(jApiMethod.getCompatibilityChanges(), is(Collections.singletonList(new JApiCompatibilityChange(JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED))));
+		JApiClass jApiClass = compareAnnotationElement(elementWithDefaultValue(false), elementWithoutDefaultValue());
+		assertElementIsModified(jApiClass, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_REMOVED);
 		assertThat(jApiClass.isBinaryCompatible(), is(true));
 		assertThat(jApiClass.isSourceCompatible(), is(false));
 	}
 
 	@Test
 	void testDefaultValueOfAnnotationElementAdded() throws Exception {
-		assertAnnotationElementIsUnchanged(elementWithoutDefaultValue(), elementWithDefaultValue(false));
+		JApiClass jApiClass = compareAnnotationElement(elementWithoutDefaultValue(), elementWithDefaultValue(false));
+		assertElementIsModified(jApiClass, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_ADDED);
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(true));
 	}
 
 	@Test
-	void testDefaultValueOfAnnotationElementModified() throws Exception {
-		assertAnnotationElementIsUnchanged(elementWithDefaultValue(false), elementWithDefaultValue(true));
+	void testDefaultValueOfAnnotationElementChanged() throws Exception {
+		JApiClass jApiClass = compareAnnotationElement(elementWithDefaultValue(false), elementWithDefaultValue(true));
+		assertElementIsModified(jApiClass, JApiCompatibilityChangeType.ANNOTATION_ELEMENT_DEFAULT_CHANGED);
+		assertThat(jApiClass.isBinaryCompatible(), is(true));
+		assertThat(jApiClass.isSourceCompatible(), is(true));
 	}
 
-	private void assertAnnotationElementIsUnchanged(CtMethodBuilder oldElement, CtMethodBuilder newElement) throws Exception {
-		JApiClass jApiClass = compareAnnotationElements(Collections.singletonList(oldElement), Collections.singletonList(newElement));
+	@Test
+	void testDefaultValueOfAnnotationElementUnchanged() throws Exception {
+		JApiClass jApiClass = compareAnnotationElement(elementWithDefaultValue(false), elementWithDefaultValue(false));
 		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
 		assertThat(jApiMethod.getChangeStatus(), is(JApiChangeStatus.UNCHANGED));
 		assertThat(jApiMethod.getCompatibilityChanges(), is(Collections.emptyList()));
+	}
+
+	private void assertElementIsModified(JApiClass jApiClass, JApiCompatibilityChangeType expectedChange) {
+		JApiMethod jApiMethod = getJApiMethod(jApiClass.getMethods(), "disableBuilder");
+		assertThat(jApiClass.getChangeStatus(), is(JApiChangeStatus.MODIFIED));
+		assertThat(jApiMethod.getChangeStatus(), is(JApiChangeStatus.MODIFIED));
+		assertThat(jApiMethod.getCompatibilityChanges(), is(Collections.singletonList(new JApiCompatibilityChange(expectedChange))));
+	}
+
+	private JApiClass compareAnnotationElement(CtMethodBuilder oldElement, CtMethodBuilder newElement) throws Exception {
+		return compareAnnotationElements(Collections.singletonList(oldElement), Collections.singletonList(newElement));
 	}
 
 	private CtMethodBuilder elementWithDefaultValue(boolean defaultValue) {

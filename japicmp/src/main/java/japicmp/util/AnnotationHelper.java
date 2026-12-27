@@ -8,6 +8,7 @@ import javassist.bytecode.AnnotationDefaultAttribute;
 import javassist.bytecode.AnnotationsAttribute;
 import javassist.bytecode.ClassFile;
 import javassist.bytecode.annotation.Annotation;
+import javassist.bytecode.annotation.MemberValue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -113,7 +114,8 @@ public class AnnotationHelper {
 		return false;
 	}
 
-	public static boolean hasDefaultValue(CtMethod annotationElement) {
-		return annotationElement.getMethodInfo2().getAttribute(AnnotationDefaultAttribute.tag) != null;
+	public static Optional<MemberValue> getDefaultValue(CtMethod annotationElement) {
+		AnnotationDefaultAttribute defaultAttribute = (AnnotationDefaultAttribute) annotationElement.getMethodInfo2().getAttribute(AnnotationDefaultAttribute.tag);
+		return Optional.ofNullable(defaultAttribute).map(AnnotationDefaultAttribute::getDefaultValue);
 	}
 }
