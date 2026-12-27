@@ -4,6 +4,7 @@ import javassist.CannotCompileException;
 import javassist.CtClass;
 import javassist.CtMethod;
 import javassist.CtNewMethod;
+import javassist.bytecode.AnnotationDefaultAttribute;
 import javassist.bytecode.AnnotationsAttribute;
 import javassist.bytecode.ConstPool;
 import javassist.bytecode.SignatureAttribute;
@@ -18,6 +19,7 @@ public class CtMethodBuilder extends CtBehaviorBuilder {
 	private String name = DEFAULT_METHOD_NAME;
 	private CtClass returnType;
 	private final Map<String, CtElement[]> annotations = new HashMap<>();
+	private CtElement annotationDefault;
 
 	public CtMethodBuilder name(String name) {
 		this.name = name;
@@ -94,6 +96,11 @@ public class CtMethodBuilder extends CtBehaviorBuilder {
 		return this;
 	}
 
+	public CtMethodBuilder annotationDefault(CtElement annotationDefault) {
+		this.annotationDefault = annotationDefault;
+		return this;
+	}
+
 	public CtMethodBuilder signature(String signature) {
 		super.signature(signature);
 		return this;
@@ -115,6 +122,12 @@ public class CtMethodBuilder extends CtBehaviorBuilder {
 			}
 			attr.setAnnotation(annot);
 			ctMethod.getMethodInfo().addAttribute(attr);
+		}
+		if (annotationDefault != null) {
+			ConstPool constPool = declaringClass.getClassFile().getConstPool();
+			AnnotationDefaultAttribute defaultAttribute = new AnnotationDefaultAttribute(constPool);
+			defaultAttribute.setDefaultValue(annotationDefault.value.apply(constPool));
+			ctMethod.getMethodInfo().addAttribute(defaultAttribute);
 		}
 		if (signature != null) {
 			SignatureAttribute signatureAttribute = new SignatureAttribute(declaringClass.getClassFile().getConstPool(), signature);

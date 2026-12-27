@@ -10,6 +10,7 @@ import japicmp.util.SignatureParser;
 import javassist.ClassPool;
 import javassist.CtClass;
 import javassist.NotFoundException;
+import javassist.bytecode.AnnotationDefaultAttribute;
 
 import java.util.*;
 
@@ -630,13 +631,23 @@ public class CompatibilityChanges {
 						if (!implementedMethods.isEmpty()) {
 							overridesAbstract = true;
 						}
-						if (!overridesAbstract) {
+						if (!overridesAbstract && !isAnnotationElementWithDefaultValue(method)) {
 							addCompatibilityChange(method, JApiCompatibilityChangeType.METHOD_ABSTRACT_ADDED_TO_CLASS);
 						}
 					}
 				}
 			}
 		}
+	}
+
+	/**
+	 * Elements of annotation types are always abstract, but existing usages of the annotation remain valid if a new
+	 * element has a default value (section 13.5.7 of "Java Language Specification" SE7).
+	 */
+	private boolean isAnnotationElementWithDefaultValue(JApiMethod method) {
+		return method.getNewMethod()
+			.map(newMethod -> newMethod.getMethodInfo2().getAttribute(AnnotationDefaultAttribute.tag) != null)
+			.orElse(false);
 	}
 
 	private List<JApiMethod> getOverriddenMethods(final JApiClass jApiClass, final Map<String, JApiClass> classMap, final JApiMethod method) {
