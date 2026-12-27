@@ -2,17 +2,22 @@ package japicmp.maven;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.StringContains.containsString;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import japicmp.cmp.ClassesHelper;
+import japicmp.cmp.JApiCmpArchive;
 import japicmp.cmp.JarArchiveComparator;
 import japicmp.cmp.JarArchiveComparatorOptions;
 import japicmp.config.Options;
@@ -20,6 +25,7 @@ import japicmp.maven.util.CtClassBuilder;
 import japicmp.maven.util.CtFieldBuilder;
 import japicmp.maven.util.CtInterfaceBuilder;
 import japicmp.maven.util.CtMethodBuilder;
+import japicmp.versioning.SemanticVersion;
 import javassist.ClassPool;
 import javassist.CtClass;
 import org.apache.maven.plugin.MojoExecution;
@@ -39,11 +45,15 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResult;
+import org.eclipse.aether.resolution.VersionRangeRequest;
+import org.eclipse.aether.resolution.VersionRangeResult;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -488,6 +498,146 @@ final class JApiCmpProcessorTest extends AbstractTest {
 			assertThat(msg, containsString("japicmp.Test.field:FIELD_REMOVED"));
 			assertThat(msg, containsString("japicmp.Test:SUPERCLASS_REMOVED"));
 		}
+	}
+
+	@Test
+	void testGetComparisonArtifactLogsResolvedVersion(@TempDir Path tempDir) throws Exception {
+		Log log = mock(Log.class);
+		RepositorySystem repoSystem = mockVersionRangeResolution(Collections.singletonList("1.0"));
+		mockArtifactResolution(repoSystem, "1.0", createJar(tempDir));
+
+		Artifact result = invokeGetComparisonArtifact(createProcessorWithVersionRange(repoSystem, log));
+
+		assertEquals("1.0", result.getVersion());
+		verify(log).info("Resolved old artifact version: groupId:artifactId:1.0");
+	}
+
+	@Test
+	void testGetComparisonArtifactDoesNotWarnIfVersionIsResolvedDespiteExceptions(@TempDir Path tempDir) throws Exception {
+		Log log = mock(Log.class);
+		Exception exception = new IllegalStateException("metadata unavailable");
+		RepositorySystem repoSystem = mockVersionRangeResolution(Collections.singletonList("1.0"), exception);
+		mockArtifactResolution(repoSystem, "1.0", createJar(tempDir));
+
+		Artifact result = invokeGetComparisonArtifact(createProcessorWithVersionRange(repoSystem, log));
+
+		assertEquals("1.0", result.getVersion());
+		verify(log).debug("Failed to resolve versions from a repository: metadata unavailable", exception);
+		verifyNoWarnings(log);
+	}
+
+	@Test
+	void testGetComparisonArtifactExposesVersionRangeExceptions() throws Exception {
+		configParams.setIgnoreMissingOldVersion(false);
+		Log log = mock(Log.class);
+		Exception firstException = new IllegalStateException("metadata unavailable");
+		Exception secondException = new IllegalArgumentException("invalid metadata");
+		RepositorySystem repoSystem = mockVersionRangeResolution(Collections.emptyList(), firstException, secondException);
+		JApiCmpProcessor processor = createProcessorWithVersionRange(repoSystem, log);
+
+		InvocationTargetException exception = assertThrows(InvocationTargetException.class,
+			() -> invokeGetComparisonArtifact(processor));
+
+		Throwable cause = exception.getCause();
+		assertTrue(cause instanceof MojoFailureException);
+		assertEquals("Could not find previous version for artifact: groupId:artifactId"
+			+ " (version range resolution failed: metadata unavailable; invalid metadata)", cause.getMessage());
+		assertArrayEquals(new Throwable[]{firstException, secondException}, cause.getSuppressed());
+		verifyNoWarnings(log);
+	}
+
+	@Test
+	void testGetComparisonArtifactWarnsWithVersionRangeExceptionsIfMissingOldVersionIsIgnored() throws Exception {
+		configParams.setIgnoreMissingOldVersion(true);
+		Log log = mock(Log.class);
+		RepositorySystem repoSystem = mockVersionRangeResolution(Collections.emptyList(),
+			new IllegalStateException("metadata unavailable"));
+
+		assertNull(invokeGetComparisonArtifact(createProcessorWithVersionRange(repoSystem, log)));
+
+		verify(log).warn("Ignoring missing old artifact version: groupId:artifactId"
+			+ " (version range resolution failed: metadata unavailable)");
+	}
+
+	@Test
+	void testOldArchiveHasTimestampedVersionOfResolvedSnapshot(@TempDir Path tempDir) throws Exception {
+		configParams.setIncludeSnapshots(true);
+		String timestampedVersion = "1.0.0-20240101.123456-1";
+		RepositorySystem repoSystem = mockVersionRangeResolution(Collections.singletonList("1.0.0-SNAPSHOT"));
+		mockArtifactResolution(repoSystem, timestampedVersion, createJar(tempDir));
+		JApiCmpProcessor processor = createProcessorWithVersionRange(repoSystem, mock(Log.class));
+		List<JApiCmpArchive> oldArchives = new ArrayList<>();
+
+		Method method = JApiCmpProcessor.class.getDeclaredMethod("populateArchivesListsFromParameters",
+			List.class, List.class);
+		method.setAccessible(true);
+		method.invoke(processor, oldArchives, new ArrayList<>());
+
+		assertEquals(1, oldArchives.size());
+		japicmp.versioning.Version version = oldArchives.get(0).getVersion();
+		assertEquals(timestampedVersion, version.getStringVersion());
+		assertEquals(Optional.of(new SemanticVersion(1, 0, 0)), version.getSemanticVersion());
+	}
+
+	private static File createJar(Path directory) throws IOException {
+		return Files.createFile(directory.resolve("artifactId.jar")).toFile();
+	}
+
+	private static RepositorySystem mockVersionRangeResolution(List<String> versions,
+															   Exception... exceptions) throws Exception {
+		VersionRangeResult rangeResult = new VersionRangeResult(new VersionRangeRequest());
+		for (String version : versions) {
+			org.eclipse.aether.version.Version resolvedVersion = mock(org.eclipse.aether.version.Version.class);
+			when(resolvedVersion.toString()).thenReturn(version);
+			rangeResult.addVersion(resolvedVersion);
+		}
+		for (Exception exception : exceptions) {
+			rangeResult.addException(exception);
+		}
+		RepositorySystem repoSystem = mock(RepositorySystem.class);
+		when(repoSystem.resolveVersionRange(any(), any())).thenReturn(rangeResult);
+		return repoSystem;
+	}
+
+	private static void mockArtifactResolution(RepositorySystem repoSystem, String resolvedVersion,
+											   File resolvedFile) throws Exception {
+		when(repoSystem.resolveArtifact(any(), any())).thenAnswer(invocation -> {
+			ArtifactRequest request = invocation.getArgument(1);
+			return new ArtifactResult(request).setArtifact(
+				request.getArtifact().setVersion(resolvedVersion).setFile(resolvedFile));
+		});
+	}
+
+	private JApiCmpProcessor createProcessorWithVersionRange(RepositorySystem repoSystem, Log log) {
+		MavenParameters params = new MavenParameters(new ArrayList<>(), mockMavenProject(),
+			mock(MojoExecution.class), "(,1.0)", repoSystem, mock(RepositorySystemSession.class),
+			mavenParams.remoteRepos());
+		PluginParameters paramsWithoutOldVersion = new PluginParameters(false,
+			createVersion("groupId", "artifactId", "1.1"), null, configParams, null, null, null, false,
+			null, null, null, null, new SkipReport(), new BreakBuild());
+		return new JApiCmpProcessor(paramsWithoutOldVersion, params, log);
+	}
+
+	private static MavenProject mockMavenProject() {
+		org.apache.maven.artifact.Artifact projectArtifact = mock(org.apache.maven.artifact.Artifact.class);
+		when(projectArtifact.getGroupId()).thenReturn("groupId");
+		when(projectArtifact.getArtifactId()).thenReturn("artifactId");
+		when(projectArtifact.getClassifier()).thenReturn("");
+		when(projectArtifact.getType()).thenReturn("jar");
+		MavenProject mavenProject = mock(MavenProject.class);
+		when(mavenProject.getArtifact()).thenReturn(projectArtifact);
+		return mavenProject;
+	}
+
+	private static Artifact invokeGetComparisonArtifact(JApiCmpProcessor processor) throws Exception {
+		Method method = JApiCmpProcessor.class.getDeclaredMethod("getComparisonArtifact");
+		method.setAccessible(true);
+		return (Artifact) method.invoke(processor);
+	}
+
+	private static void verifyNoWarnings(Log log) {
+		verify(log, never()).warn(any(CharSequence.class));
+		verify(log, never()).warn(any(CharSequence.class), any());
 	}
 
 	@Test

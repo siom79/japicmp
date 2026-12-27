@@ -8,6 +8,8 @@ The following versions of japicmp are available:
 * New compatibility change ANNOTATION_ELEMENT_DEFAULT_REMOVED: removing the default value of an annotation element is now reported as source incompatible [#547](https://github.com/siom79/japicmp/issues/547)
 * New compatibility changes ANNOTATION_ELEMENT_DEFAULT_ADDED and ANNOTATION_ELEMENT_DEFAULT_CHANGED: adding or changing the default value of an annotation element is now reported as compatible change [#546](https://github.com/siom79/japicmp/pull/546)
 * New annotation elements with a default value are no longer reported as METHOD_ABSTRACT_ADDED_TO_CLASS [#249](https://github.com/siom79/japicmp/issues/249)
+* maven plugin now logs the automatically resolved old version and reports exceptions that occur while resolving it [#542](https://github.com/siom79/japicmp/issues/542)
+* maven plugin now reports the resolved version of the old artifact instead of guessing it from the file name, e.g. the timestamped version for snapshots [#548](https://github.com/siom79/japicmp/pull/548)
 
 1.0.0 (2026-12-17)
 -------------------
