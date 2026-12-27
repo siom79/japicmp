@@ -3,6 +3,10 @@ Versions
 
 The following versions of japicmp are available:
 
+1.0.1 (2026-12-27)
+-------------------
+* New annotation elements with a default value are no longer reported as METHOD_ABSTRACT_ADDED_TO_CLASS [#249](https://github.com/siom79/japicmp/issues/249)
+
 1.0.0 (2026-12-17)
 -------------------
 * New modern HTML report with light and dark theme; the pre-0.28 report remains available via `--html-file-old` (CLI) or `htmlOutputOld` (Maven plugin) [#544](https://github.com/siom79/japicmp/pull/544)
